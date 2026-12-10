@@ -15,7 +15,7 @@
 
 import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
          fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck, fetchMailRecords } from './api.js';
-import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
+import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
 import { buildUnsuspendAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
   showToast, showToastLink, initThemeToggle,
@@ -2433,13 +2433,17 @@ function validateDirectInputs() {
     showToast('Please select a suspension type.', 'warning');
     return null;
   }
-  return { accounts, jiraLink, suspType };
+  const reason = resolveDirectUnsuspendReason(
+    document.getElementById('direct-reason')?.value || '',
+    jiraLink
+  );
+  return { accounts, jiraLink, suspType, reason };
 }
 
 function unsuspendDirect(btn) {
   const inputs = validateDirectInputs();
   if (!inputs) return;
-  const { accounts, jiraLink } = inputs;
+  const { accounts, jiraLink, reason } = inputs;
 
   const region = (state.direct || state.arf).region === 'eu' ? 'eu-central-1' : 'us-east-1';
   const requestId = createUnsuspendRequestId();
@@ -2452,7 +2456,7 @@ function unsuspendDirect(btn) {
     accounts: accounts,
     account: accounts[0],
     region: region,
-    reason: jiraLink,
+    reason: reason,
     text: '',
     html: '',
     panel: 'direct',
@@ -2609,9 +2613,11 @@ function clearDirect(opts) {
   if (!(opts && opts.skipConfirm) && !confirm('Clear Direct Unsuspend form data? This cannot be undone.')) return;
   const accountEl = document.getElementById('direct-account');
   const jiraEl = document.getElementById('direct-jira-link');
+  const reasonEl = document.getElementById('direct-reason');
   const typeEl = document.getElementById('direct-susp-type');
   if (accountEl) accountEl.value = '';
   if (jiraEl) jiraEl.value = '';
+  if (reasonEl) reasonEl.value = '';
   if (typeEl) typeEl.value = '';
   // Reset the domain lookup card.
   state.direct.whois = null;

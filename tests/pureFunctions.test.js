@@ -21,6 +21,7 @@ import {
   svgMarkup,
   validateAccountIdentifier,
   parseAccountList,
+  resolveDirectUnsuspendReason,
   validateExtensionResult,
 } from '../scripts/pure.js';
 import { describeReason, getCached, setCache } from '../scripts/api.js';
@@ -637,6 +638,25 @@ describe('getDirectSheetReportType', () => {
     assert.equal(getDirectSheetReportType(''), null);
     assert.equal(getDirectSheetReportType(null), null);
     assert.equal(getDirectSheetReportType('SMTP'), null);
+  });
+});
+
+describe('resolveDirectUnsuspendReason', () => {
+  const jiraLink = 'https://jira.directi.com/browse/TAE-12345';
+
+  it('uses the trimmed custom reason when one is provided', () => {
+    assert.equal(resolveDirectUnsuspendReason('  Password already changed  ', jiraLink), 'Password already changed');
+    assert.equal(resolveDirectUnsuspendReason('Customer confirmed cleanup', jiraLink), 'Customer confirmed cleanup');
+  });
+
+  it('falls back to the JIRA link when the custom reason is blank', () => {
+    assert.equal(resolveDirectUnsuspendReason('', jiraLink), jiraLink);
+    assert.equal(resolveDirectUnsuspendReason('   ', jiraLink), jiraLink);
+  });
+
+  it('falls back to the JIRA link for nullish custom reasons', () => {
+    assert.equal(resolveDirectUnsuspendReason(null, jiraLink), jiraLink);
+    assert.equal(resolveDirectUnsuspendReason(undefined, jiraLink), jiraLink);
   });
 });
 
