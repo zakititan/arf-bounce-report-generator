@@ -137,22 +137,22 @@ describe('Abuse Suspension auto password check', () => {
   });
 
   it('launches checks in parallel with per-request pending entries and watchdogs', () => {
-    assert.match(APP_JS, /function queuePasswordChecks\(force\)/);
+    assert.match(APP_JS, /function queuePasswordChecks\(prefix = 'abusesuspend', force\)/);
     assert.match(APP_JS, /const _pendingPartnerRequests = new Map\(\)/);
     assert.match(APP_JS, /registerPendingRequest\(_pendingPartnerRequests,/);
     assert.match(APP_JS, /PWD_CHECK_TIMEOUT_MS = 65000/);
     assert.match(APP_JS, /buildPasswordCheckAccounts\(/);
-    assert.match(APP_JS, /if \(force\) checkPasswordChange\('abusesuspend'\);/);
-    assert.match(APP_JS, /checkPasswordChange\('abusesuspend', account, true\)/);
+    assert.match(APP_JS, /if \(force\) checkPasswordChange\(prefix\);/);
+    assert.match(APP_JS, /checkPasswordChange\(prefix, account, true\)/);
     assert.doesNotMatch(APP_JS, /pumpPasswordCheckQueue|advancePasswordCheckQueue|_pwdCheckInFlight/);
   });
 
   it('triggers from domain lookup, generate, and the manual button', () => {
     const lookup = sliceBetween(APP_JS, 'async function _doLookup(prefix)', 'async function checkWebsite(prefix, domain)');
-    assert.match(lookup, /prefix === 'abusesuspend'\) queuePasswordChecks\(\)/);
+    assert.match(lookup, /prefix === 'abusesuspend' \|\| prefix === 'ipspike'\) queuePasswordChecks\(prefix\)/);
     const generate = sliceBetween(APP_JS, 'function generateAbuseSuspend()', 'function clearAbuseSuspend(opts)');
     assert.match(generate, /queuePasswordChecks\(\)/);
-    assert.match(APP_JS, /panel === 'abusesuspend' \? queuePasswordChecks\(true\) : checkPasswordChange\(panel\)/);
+    assert.match(APP_JS, /\(panel === 'abusesuspend' \|\| panel === 'ipspike'\) \? queuePasswordChecks\(panel, true\) : checkPasswordChange\(panel\)/);
   });
 
   it('routes each result to its pending entry, not a single active slot', () => {
@@ -179,12 +179,29 @@ describe('Abuse Suspension auto password check', () => {
   });
 
   it('shows pending pills as soon as checks are queued', () => {
-    const queue = sliceBetween(APP_JS, 'function queuePasswordChecks(force)', 'function resetPasswordCheckButton(prefix)');
+    const queue = sliceBetween(APP_JS, 'function queuePasswordChecks(prefix', 'function resetPasswordCheckButton(prefix)');
     assert.match(queue, /state: 'pending'/);
     assert.match(queue, /renderPasswordCheckPills\(\)/);
     assert.match(queue, /abusesuspend-partner-results/);
     assert.match(queue, /style\.display = 'flex'/);
-    assert.match(queue, /checkPasswordChange\('abusesuspend', account, true\)/);
+    assert.match(queue, /checkPasswordChange\(prefix, account, true\)/);
+  });
+
+  it('generalizes the queue by panel with per-panel dedupe keys', () => {
+    assert.match(APP_JS, /_pwdCheckKeys\[prefix\]/);
+    assert.match(APP_JS, /function cancelPasswordChecks\(prefix\)/);
+    const clearIp = sliceBetween(APP_JS, 'function clearIPspike(opts)', 'function validateAbuseSuspend()');
+    assert.match(clearIp, /cancelPasswordChecks\('ipspike'\)/);
+  });
+
+  it('keeps pills Abuse-only when results land', () => {
+    const setResult = sliceBetween(APP_JS, 'function setPartnerPanelResult(prefix, account, result, queued)', '// ── Extension Modal');
+    assert.match(setResult, /const pillAccount = queued && prefix === 'abusesuspend' \? account : null;/);
+  });
+
+  it('auto-runs the IP Spike check on unsuspend as a safety net', () => {
+    const unsuspend = sliceBetween(APP_JS, 'function unsuspendAccount(prefix, btn)', 'function validateDirectInputs()');
+    assert.match(unsuspend, /prefix === 'ipspike'\) queuePasswordChecks\('ipspike'\)/);
   });
 
   it('renders verdict-style pills for every mailbox state', () => {
@@ -202,7 +219,7 @@ describe('Abuse Suspension auto password check', () => {
 
   it('resets pending checks, pill state, and pills on Clear', () => {
     const clear = sliceBetween(APP_JS, 'function clearAbuseSuspend(opts)', 'function setBtnPending(btn, label');
-    assert.match(clear, /_pendingPartnerRequests\.clear\(\)/);
+    assert.match(clear, /cancelPasswordChecks\('abusesuspend'\)/);
     assert.match(clear, /_pwdCheckPills = \{\}/);
     assert.match(clear, /abusesuspend-pwd-check-pills/);
   });
