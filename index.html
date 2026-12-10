@@ -76,7 +76,7 @@
       <button class="tab-btn active" role="tab" data-tab="arf"             aria-controls="panel-arf"       aria-selected="true">ARF</button>
       <button class="tab-btn"        role="tab" data-tab="bounce"          aria-controls="panel-bounce"     aria-selected="false">Bounce</button>
       <button class="tab-btn"        role="tab" data-tab="ip-spike"        aria-controls="panel-ip-spike"   aria-selected="false">IP Spike</button>
-      <button class="tab-btn"        role="tab" data-tab="smtp-suspension" aria-controls="panel-smtp-suspension"       aria-selected="false">SMTP Suspension</button>
+      <button class="tab-btn"        role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension"       aria-selected="false">Abuse Suspension</button>
       <button class="tab-btn"        role="tab" data-tab="direct" aria-controls="panel-direct"       aria-selected="false">Direct Unsuspend</button>
       <button class="tab-btn"        role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false">Domain Check</button>
     </nav>
@@ -494,13 +494,13 @@
       </div>
     </div>
 
-    <!-- SMTP SUSPENSION PANEL -->
-    <div id="panel-smtp-suspension" class="tab-panel" role="tabpanel" aria-labelledby="smtpsuspend-title" tabindex="0">
+    <!-- ABUSE SUSPENSION PANEL -->
+    <div id="panel-abuse-suspension" class="tab-panel" role="tabpanel" aria-labelledby="abusesuspend-title" tabindex="0">
       <div class="panel-header">
-        <h2 class="panel-title" id="smtpsuspend-title">SMTP Suspension</h2>
+        <h2 class="panel-title" id="abusesuspend-title">Abuse Suspension</h2>
       </div>
       <div class="panel-body">
-        <div class="progress-stepper" id="smtpsuspend-stepper">
+        <div class="progress-stepper" id="abusesuspend-stepper">
           <div class="stepper-step active" data-step="1"><div class="stepper-dot">1</div><span class="stepper-label">WHOIS</span></div>
           <div class="stepper-connector" data-before="1"></div>
           <div class="stepper-step" data-step="2"><div class="stepper-dot">2</div><span class="stepper-label">Website</span></div>
@@ -508,118 +508,127 @@
           <div class="stepper-step" data-step="3"><div class="stepper-dot">3</div><span class="stepper-label">DKIM</span></div>
         </div>
         <div class="field">
-          <label for="smtpsuspend-account">Account<span class="req">*</span><span class="region-chip" id="smtpsuspend-region-chip" hidden></span></label>
-          <input type="text" id="smtpsuspend-account" aria-required="true" placeholder="e.g. user@example.com or example.com">
+          <label for="abusesuspend-account">Account<span class="req">*</span><span class="region-chip" id="abusesuspend-region-chip" hidden></span></label>
+          <input type="text" id="abusesuspend-account" aria-required="true" placeholder="e.g. user@example.com or example.com">
         </div>
         <div class="field">
-          <label for="smtpsuspend-zd-link">Zendesk Ticket Link<span class="req">*</span></label>
-          <input type="url" id="smtpsuspend-zd-link" aria-required="true" placeholder="e.g. https://flockhelp.zendesk.com/agent/tickets/12345">
+          <label for="abusesuspend-zd-link">Zendesk Ticket Link<span class="req">*</span></label>
+          <input type="url" id="abusesuspend-zd-link" aria-required="true" placeholder="e.g. https://flockhelp.zendesk.com/agent/tickets/12345">
         </div>
-        <!-- Domain Lookup (SMTP Suspension) -->
+        <div class="field">
+          <label for="abusesuspend-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
+          <select id="abusesuspend-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="abusesuspend"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+        </div>
+        <div class="conditional-field" id="abusesuspend-other-blocked-detail-wrap">
+          <label for="abusesuspend-other-blocked-detail">Blocked Email Account(s) in Same Domain<span class="req">*</span></label>
+          <input type="text" id="abusesuspend-other-blocked-detail" placeholder="e.g. user@example.com, admin@example.com">
+          <span class="hint">List the other blocked email account(s) in this domain</span>
+        </div>
+        <!-- Domain Lookup (Abuse Suspension) -->
         <div class="domain-lookup-wrap">
-          <label for="smtpsuspend-domain-input">Domain Lookup</label>
+          <label for="abusesuspend-domain-input">Domain Lookup</label>
           <div class="domain-lookup-row">
-            <input type="text" id="smtpsuspend-domain-input" placeholder="e.g. example.com">
-            <button class="btn-lookup" id="smtpsuspend-lookup-btn" data-action="lookup" data-panel="smtpsuspend">
+            <input type="text" id="abusesuspend-domain-input" placeholder="e.g. example.com">
+            <button class="btn-lookup" id="abusesuspend-lookup-btn" data-action="lookup" data-panel="abusesuspend">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Lookup
             </button>
           </div>
-          <div class="domain-result-card result-card" id="smtpsuspend-domain-result">
-            <div class="result-card-summary" data-action="toggle-result-card" data-panel="smtpsuspend">
+          <div class="domain-result-card result-card" id="abusesuspend-domain-result">
+            <div class="result-card-summary" data-action="toggle-result-card" data-panel="abusesuspend">
               <span class="result-card-summary-label">Domain Lookup Results</span>
-              <span class="result-card-summary-value" id="smtpsuspend-result-summary">—</span>
+              <span class="result-card-summary-value" id="abusesuspend-result-summary">—</span>
               <svg class="result-card-toggle" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </div>
             <div class="result-card-detail">
-              <div class="domain-result-row"><span class="domain-result-label">Created On</span><span class="domain-result-value" id="smtpsuspend-result-created">—</span></div>
-              <div class="domain-result-row"><span class="domain-result-label">Domain Age</span><span class="domain-result-value" id="smtpsuspend-result-age">—</span></div>
-              <div class="domain-result-row"><span class="domain-result-label">Website</span><span class="domain-result-value" id="smtpsuspend-result-website"><div class="skeleton skeleton-sm"></div></span></div>
-              <div class="domain-result-row"><span class="domain-result-label">DKIM</span><span class="domain-result-value" id="smtpsuspend-result-dkim"><div class="skeleton skeleton-sm"></div></span></div>
-              <div class="domain-result-row"><span class="domain-result-label">Laravel .env</span><span class="domain-result-value" id="smtpsuspend-result-laravel">—</span></div>
-              <div class="domain-result-row"><span class="domain-result-label">XML-RPC</span><span class="domain-result-value" id="smtpsuspend-result-xmlrpc">—</span></div>
-              <div class="domain-result-row"><span class="domain-result-label">WordPress</span><span class="domain-result-value" id="smtpsuspend-result-wordpress">—</span></div>
-              <div class="domain-result-row"><span class="domain-result-label">Source</span><span class="domain-result-value" id="smtpsuspend-result-source">—</span></div>
+              <div class="domain-result-row"><span class="domain-result-label">Created On</span><span class="domain-result-value" id="abusesuspend-result-created">—</span></div>
+              <div class="domain-result-row"><span class="domain-result-label">Domain Age</span><span class="domain-result-value" id="abusesuspend-result-age">—</span></div>
+              <div class="domain-result-row"><span class="domain-result-label">Website</span><span class="domain-result-value" id="abusesuspend-result-website"><div class="skeleton skeleton-sm"></div></span></div>
+              <div class="domain-result-row"><span class="domain-result-label">DKIM</span><span class="domain-result-value" id="abusesuspend-result-dkim"><div class="skeleton skeleton-sm"></div></span></div>
+              <div class="domain-result-row"><span class="domain-result-label">Laravel .env</span><span class="domain-result-value" id="abusesuspend-result-laravel">—</span></div>
+              <div class="domain-result-row"><span class="domain-result-label">XML-RPC</span><span class="domain-result-value" id="abusesuspend-result-xmlrpc">—</span></div>
+              <div class="domain-result-row"><span class="domain-result-label">WordPress</span><span class="domain-result-value" id="abusesuspend-result-wordpress">—</span></div>
+              <div class="domain-result-row"><span class="domain-result-label">Source</span><span class="domain-result-value" id="abusesuspend-result-source">—</span></div>
             </div>
           </div>
         </div>
         <!-- Password Changed After Suspension -->
         <div class="field">
-          <label for="smtpsuspend-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
+          <label for="abusesuspend-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
           <div class="pwd-change-row">
-            <select id="smtpsuspend-pwd-changed" aria-required="true"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
-            <button class="btn btn-secondary btn-check-pwd" data-action="check-password" data-panel="smtpsuspend" title="Auto-check via Partner Panel">
+            <select id="abusesuspend-pwd-changed" aria-required="true"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+            <button class="btn btn-secondary btn-check-pwd" data-action="check-password" data-panel="abusesuspend" title="Auto-check via Partner Panel">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Auto-check
             </button>
           </div>
           <span class="hint">Based on partner panel lookup — or click Auto-check to verify</span>
         </div>
-        <div class="partner-panel-results" id="smtpsuspend-partner-results" style="display:none;">
-          <div class="partner-result-row"><span class="partner-result-label">Suspension Date</span><span class="partner-result-value" id="smtpsuspend-suspension-date">N/A</span></div>
-          <div class="partner-result-row"><span class="partner-result-label">Last Password Changed</span><span class="partner-result-value" id="smtpsuspend-pwd-changed-date">N/A</span></div>
+        <div class="partner-panel-results" id="abusesuspend-partner-results" style="display:none;">
+          <div class="partner-result-row"><span class="partner-result-label">Suspension Date</span><span class="partner-result-value" id="abusesuspend-suspension-date">N/A</span></div>
+          <div class="partner-result-row"><span class="partner-result-label">Last Password Changed</span><span class="partner-result-value" id="abusesuspend-pwd-changed-date">N/A</span></div>
         </div>
         <!-- Assurances -->
         <div class="field">
           <label>Assurances<span class="req">*</span></label>
-          <div class="assurance-btn-group" id="smtpsuspend-assurance-btns">
-            <button type="button" class="assurance-btn" data-value="Password changed" data-action="toggle-assurance" data-panel="smtpsuspend" aria-pressed="false" style="display:none"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Password changed</button>
-            <button type="button" class="assurance-btn" data-value="Virus scan shared" data-action="toggle-assurance" data-panel="smtpsuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Virus scan shared</button>
-            <button type="button" class="assurance-btn" data-value="Fixed SMTP issues" data-action="toggle-assurance" data-panel="smtpsuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Fixed SMTP issues</button>
-            <button type="button" class="assurance-btn other-btn" data-value="Other" data-action="toggle-assurance" data-panel="smtpsuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>+ Other</button>
+          <div class="assurance-btn-group" id="abusesuspend-assurance-btns">
+            <button type="button" class="assurance-btn" data-value="Password changed" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false" style="display:none"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Password changed</button>
+            <button type="button" class="assurance-btn" data-value="Virus scan shared" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Virus scan shared</button>
+            <button type="button" class="assurance-btn" data-value="Fixed SMTP issues" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Fixed SMTP issues</button>
+            <button type="button" class="assurance-btn other-btn" data-value="Other" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>+ Other</button>
           </div>
-          <div class="other-field" id="smtpsuspend-other-field">
-            <label for="smtpsuspend-other-text">Other Assurance Details</label>
-            <textarea id="smtpsuspend-other-text" rows="2" placeholder="Describe additional assurance details..."></textarea>
+          <div class="other-field" id="abusesuspend-other-field">
+            <label for="abusesuspend-other-text">Other Assurance Details</label>
+            <textarea id="abusesuspend-other-text" rows="2" placeholder="Describe additional assurance details..."></textarea>
           </div>
         </div>
         <!-- Screenshots (for virus scan evidence) -->
         <div class="field">
           <label>Screenshots</label>
-          <div class="upload-zone" id="smtpsuspend-upload-zone">
-            <input type="file" id="smtpsuspend-screenshot-input" accept="image/*" multiple aria-label="Upload screenshots">
+          <div class="upload-zone" id="abusesuspend-upload-zone">
+            <input type="file" id="abusesuspend-screenshot-input" accept="image/*" multiple aria-label="Upload screenshots">
             <p class="upload-zone-text">Drag &amp; drop, click, or hover + Ctrl+V to paste virus scan evidence</p>
           </div>
-          <div class="screenshot-previews" id="smtpsuspend-previews"></div>
+          <div class="screenshot-previews" id="abusesuspend-previews"></div>
         </div>
-        <div class="validation-banner" id="smtpsuspend-validation-banner" role="alert">
+        <div class="validation-banner" id="abusesuspend-validation-banner" role="alert">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-          <ul class="validation-banner-list" id="smtpsuspend-validation-list"></ul>
+          <ul class="validation-banner-list" id="abusesuspend-validation-list"></ul>
         </div>
       </div>
       <div class="panel-actions sticky">
-        <button class="btn btn-primary btn-full" id="smtpsuspend-generate-btn" data-action="generate" data-panel="smtpsuspend">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Generate SMTP Suspension Report
+        <button class="btn btn-primary btn-full" id="abusesuspend-generate-btn" data-action="generate" data-panel="abusesuspend">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg> Generate Abuse Suspension Report
         </button>
-        <button class="btn btn-secondary" data-action="clear" data-panel="smtpsuspend">Clear</button>
+        <button class="btn btn-secondary" data-action="clear" data-panel="abusesuspend">Clear</button>
         <span class="hint" style="margin-left:auto;align-self:center;white-space:nowrap;">Ctrl+Enter to generate</span>
-        <span class="req-counter" id="smtpsuspend-req-counter" hidden>0/0</span>
+        <span class="req-counter" id="abusesuspend-req-counter" hidden>0/0</span>
       </div>
-      <div class="panel-body" id="smtpsuspend-output-section" style="display:none;">
+      <div class="panel-body" id="abusesuspend-output-section" style="display:none;">
         <hr>
         <div class="output-header">Generated Report</div>
         <div class="output-meta">
-          <span class="output-report-type smtpsuspend" id="smtpsuspend-report-type">SMTP Suspension Report</span>
-          <span class="output-timestamp" id="smtpsuspend-output-timestamp"></span>
+          <span class="output-report-type abusesuspend" id="abusesuspend-report-type">Abuse Suspension Report</span>
+          <span class="output-timestamp" id="abusesuspend-output-timestamp"></span>
         </div>
         <div class="output-area">
-          <div class="copy-btn-wrap"><button class="btn btn-secondary" data-action="copy" data-target="smtpsuspend-output-text"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button></div>
-          <pre id="smtpsuspend-output-text" class="output-text"></pre>
-          <div id="smtpsuspend-output-images"></div>
+          <div class="copy-btn-wrap"><button class="btn btn-secondary" data-action="copy" data-target="abusesuspend-output-text"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>Copy</button></div>
+          <pre id="abusesuspend-output-text" class="output-text"></pre>
+          <div id="abusesuspend-output-images"></div>
         </div>
         <div class="output-bottom-actions">
-          <button class="btn btn-secondary btn-jira" data-action="create-jira" data-panel="smtpsuspend"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>Create TAE JIRA</button>
-          <button class="btn btn-secondary btn-unsuspend" data-action="unsuspend" data-panel="smtpsuspend"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Create TAE JIRA and Unsuspend</button>
-          <button class="btn btn-secondary btn-log-sheet" data-action="log-sheet" data-panel="smtpsuspend" title="Log this report to Google Sheet" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Log to Sheet</button>
+          <button class="btn btn-secondary btn-jira" data-action="create-jira" data-panel="abusesuspend"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2M13 17v2M13 11v2"/></svg>Create TAE JIRA</button>
+          <button class="btn btn-secondary btn-unsuspend" data-action="unsuspend" data-panel="abusesuspend"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>Create TAE JIRA and Unsuspend</button>
+          <button class="btn btn-secondary btn-log-sheet" data-action="log-sheet" data-panel="abusesuspend" title="Log this report to Google Sheet" disabled><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></svg>Log to Sheet</button>
         </div>
-        <div class="action-results" id="smtpsuspend-action-results" hidden>
-          <div class="action-result-row" id="smtpsuspend-jira-result" hidden>
+        <div class="action-results" id="abusesuspend-action-results" hidden>
+          <div class="action-result-row" id="abusesuspend-jira-result" hidden>
             <span class="action-result-label">JIRA</span>
-            <a class="jira-link" id="smtpsuspend-jira-link" target="_blank" rel="noopener noreferrer" hidden></a>
-            <span class="action-result-error" id="smtpsuspend-jira-error" hidden>JIRA creation failed</span>
+            <a class="jira-link" id="abusesuspend-jira-link" target="_blank" rel="noopener noreferrer" hidden></a>
+            <span class="action-result-error" id="abusesuspend-jira-error" hidden>JIRA creation failed</span>
           </div>
-          <div class="action-result-row" id="smtpsuspend-unsuspend-result" hidden>
+          <div class="action-result-row" id="abusesuspend-unsuspend-result" hidden>
             <span class="action-result-label">Unsuspension</span>
-            <span class="verdict-list" id="smtpsuspend-unsuspend-verdicts"></span>
-            <button class="recheck-status-btn" id="smtpsuspend-recheck-status" hidden>Recheck</button>
+            <span class="verdict-list" id="abusesuspend-unsuspend-verdicts"></span>
+            <button class="recheck-status-btn" id="abusesuspend-recheck-status" hidden>Recheck</button>
           </div>
         </div>
       </div>
@@ -827,7 +836,7 @@
 
 <script>
 (function () {
-  var MIN_VERSION = '4.24';
+  var MIN_VERSION = '4.25';
   var DISMISS_KEY = 'ext_banner_dismissed_for';
 
   function compareVersions(a, b) {

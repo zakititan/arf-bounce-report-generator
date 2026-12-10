@@ -606,6 +606,18 @@ describe('buildUnsuspendAccounts', () => {
     );
   });
 
+  it('includes blocked accounts for the abusesuspend panel', () => {
+    assert.deepEqual(
+      buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'Yes', 'other@example.com, main@example.com, third@example.com'),
+      ['main@example.com', 'other@example.com', 'third@example.com'],
+    );
+    assert.deepEqual(
+      buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'No', 'other@example.com'),
+      ['main@example.com'],
+    );
+    assert.equal(buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'Yes', 'bad account'), null);
+  });
+
   it('does not add blocked accounts for non-bounce panels', () => {
     assert.deepEqual(
       buildUnsuspendAccounts('main@example.com', 'arf', 'Yes', 'other@example.com'),
@@ -622,7 +634,7 @@ describe('buildUnsuspendAccounts', () => {
 describe('getSheetReportType', () => {
   it('maps panel prefixes to sheet report types', () => {
     assert.equal(getSheetReportType('arf'), 'ARF');
-    assert.equal(getSheetReportType('smtpsuspend'), 'SMTP');
+    assert.equal(getSheetReportType('abusesuspend'), 'ABUSE');
     assert.equal(getSheetReportType('bounce'), 'BOUNCE');
     assert.equal(getSheetReportType('direct'), 'DIRECT');
   });
@@ -667,6 +679,11 @@ describe('cleanSheetReason', () => {
       'Reason line',
     );
   });
+
+  it('removes Abuse Suspension headers, including legacy SMTP Suspension ones', () => {
+    assert.equal(cleanSheetReason('#Abuse Suspension\nReason line'), 'Reason line');
+    assert.equal(cleanSheetReason('#SMTP Suspension\nReason line'), 'Reason line');
+  });
 });
 
 describe('truncateSheetText', () => {
@@ -699,8 +716,13 @@ describe('parseJiraSummaryAccounts', () => {
       { type: 'Bounce', accounts: ['a@x.com', 'b@x.com'] }
     );
     assert.deepEqual(
+      parseJiraSummaryAccounts('Abuse unsuspension request: example.com'),
+      { type: 'Abuse', accounts: ['example.com'] }
+    );
+    // Legacy summaries written before the Abuse Suspension rename still sniff.
+    assert.deepEqual(
       parseJiraSummaryAccounts('SMTP Compromised unsuspension request: example.com'),
-      { type: 'SMTP Compromised', accounts: ['example.com'] }
+      { type: 'Abuse', accounts: ['example.com'] }
     );
   });
 

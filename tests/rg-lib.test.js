@@ -372,10 +372,10 @@ describe('buildJiraIssueBody', () => {
     assert.deepEqual(body.fields.priority, { id: '10000' });
   });
 
-  it('maps the smtpsuspend panel to SMTP Compromised', () => {
-    const body = buildJiraIssueBody({ text: 't', panel: 'smtpsuspend', account: 'a@x.com' });
-    assert.deepEqual(body.fields.labels, ['SMTP_unsuspension']);
-    assert.equal(body.fields.summary, 'SMTP Compromised unsuspension request: a@x.com');
+  it('maps the abusesuspend panel to Abuse', () => {
+    const body = buildJiraIssueBody({ text: 't', panel: 'abusesuspend', account: 'a@x.com' });
+    assert.deepEqual(body.fields.labels, ['Abuse_unsuspension']);
+    assert.equal(body.fields.summary, 'Abuse unsuspension request: a@x.com');
   });
 
   it('defaults unknown panels to Bounce', () => {
@@ -464,7 +464,7 @@ describe('buildFallbackJiraUrl', () => {
   it('sets the labels param according to the panel', () => {
     assert.ok(buildFallbackJiraUrl({ panel: 'arf', account: 'a', text: 't' }).includes('&labels=ARF_unsuspension'));
     assert.ok(
-      buildFallbackJiraUrl({ panel: 'smtpsuspend', account: 'a', text: 't' }).includes('&labels=SMTP_unsuspension')
+      buildFallbackJiraUrl({ panel: 'abusesuspend', account: 'a', text: 't' }).includes('&labels=Abuse_unsuspension')
     );
     assert.ok(
       buildFallbackJiraUrl({ panel: 'bounce', account: 'a', text: 't' }).includes('&labels=Bounce_unsuspension')

@@ -14,11 +14,11 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Paste screenshots on hover** — hover over any upload zone and press `Ctrl+V` to paste clipboard images directly into that zone; no click-to-focus required
 - **One-click copy** — copies the full formatted report (including screenshot labels) to clipboard with a "Copied ✓" visual confirmation
 - **Rich clipboard with images** — copies both `text/plain` and `text/html` to the clipboard; the HTML version uses monospace font (`DM Mono`) so pasting into email clients, Word, or Google Docs renders the report in monospace; when screenshots are attached, embedded `<img>` tags are included
-- **Report type pill + timestamp** — each generated report shows a coloured report type badge (ARF/Bounce/SMTP) and a "Generated:" timestamp, with a brief accent flash on the output area so generation is unmistakable
+- **Report type pill + timestamp** — each generated report shows a coloured report type badge (ARF/Bounce/Abuse) and a "Generated:" timestamp, with a brief accent flash on the output area so generation is unmistakable
 - **Scannable output actions** — Create TAE JIRA (ticket icon), Unsuspend (unlock icon), and Log to Sheet (table icon) buttons carry distinct icons across all panels
 - **Keyboard shortcut** — `Ctrl`/`Cmd` + `Enter` generates the report for whichever panel is currently active
 - **Confirm before clear** — clearing any panel requires confirmation to prevent accidental data loss
-- **Clear all panels** — a "Clear all" button in the top-right header (next to the theme toggle) wipes ARF, Bounce, IP Spike, SMTP Suspension, and Direct Unsuspend in one go behind a single confirmation
+- **Clear all panels** — a "Clear all" button in the top-right header (next to the theme toggle) wipes ARF, Bounce, IP Spike, Abuse Suspension, and Direct Unsuspend in one go behind a single confirmation
 
 ### Domain Lookup
 - **Auto WHOIS lookup** — fetches domain creation date and age via RDAP (Registration Data Access Protocol); falls back to [whoisjson.com](https://whoisjson.com) if RDAP fails
@@ -42,7 +42,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - Header row is always excluded from the bounce count
 
 ### UX & Polish
-- **Visual design system** — per-panel accent colors (ARF teal, Bounce amber, IP Spike violet, SMTP red) tint the active tab underline, panel-title dot, and report-type pill; layered panel elevation with inset highlights; concave inputs with hover tints; gradient primary buttons with sheen sweep and pressed states; uppercase mini-headers with hairline rules on Domain Lookup/Assurances/upload sections; accent bars on result cards; sliding tab underline; toast type icons; harmonized 2px icon strokes; one-shot page entrance animation; validation banner shake; assurance-chip pop; modal step rail; version chip in the footer; gradient favicon badge
+- **Visual design system** — per-panel accent colors (ARF teal, Bounce amber, IP Spike violet, Abuse red) tint the active tab underline, panel-title dot, and report-type pill; layered panel elevation with inset highlights; concave inputs with hover tints; gradient primary buttons with sheen sweep and pressed states; uppercase mini-headers with hairline rules on Domain Lookup/Assurances/upload sections; accent bars on result cards; sliding tab underline; toast type icons; harmonized 2px icon strokes; one-shot page entrance animation; validation banner shake; assurance-chip pop; modal step rail; version chip in the footer; gradient favicon badge
 - **Dark-mode pop** — deepened void background (`#0a0a09`) with visibly lifted surfaces and a brighter text ramp (`#e6e4df`); triple-tone aurora glow (teal crown, violet upper-right, bottom-left bloom) beneath a 3% film-grain texture that kills gradient banding; glow language throughout — active tab underline, panel-title dots, primary/lookup button hovers, input focus bloom, and color-matched toast shadows all cast soft halos; terminal-style report boxes (darker than their surroundings, inline screenshots dimmed); translucent blurred sticky topbar; teal-tinted panel top edge
 - **Report output presentation** — unified pill + timestamp meta row, per-panel accent top-strip on the report box, clipboard-icon Copy button whose ✓ feedback preserves the icon, and ↗ affordance arrows on all external tool links
 - **Email → domain sanitisation** — pasting or typing a full email address (`user@example.com`) in the domain field automatically strips the local-part to `example.com`; also strips `http(s)://`, trailing paths, and ports
@@ -55,9 +55,9 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Region chip** — a small NA/EU pill appears beside each Account field once MX-based region detection runs, making the automation's region decision visible
 - **Form ergonomics** — required-field completion counter (`4/7` chip, turns green when complete) in each generate bar; single-line inputs capped at a readable width; auto-growing "Other assurance" note field; long filenames/error summaries ellipsize instead of overflowing
 - **Session expiry redirect** — any API call returning HTTP 401 redirects the user to `login.html` instead of failing with a cryptic lookup error
-- **Tabbed panel navigation** - all six panels (ARF, Bounce, IP Spike, SMTP Suspension, Direct Unsuspend, Domain Check) are wrapped in a single panel container with a tab bar at the top; only the active panel is visible (with a subtle slide-in transition); selected tab persists across page refreshes via `localStorage`; implements the full ARIA tabs pattern with `tabpanel` roles, roving tabindex, and Arrow/Home/End keyboard navigation
+- **Tabbed panel navigation** - all six panels (ARF, Bounce, IP Spike, Abuse Suspension, Direct Unsuspend, Domain Check) are wrapped in a single panel container with a tab bar at the top; only the active panel is visible (with a subtle slide-in transition); selected tab persists across page refreshes via `localStorage`; implements the full ARIA tabs pattern with `tabpanel` roles, roving tabindex, and Arrow/Home/End keyboard navigation
 - **Tab status dot** — a green dot appears on a panel's tab once a report has been generated for it (and clears when the panel is cleared), so unfinished work is visible at a glance
-- **Ctrl+Enter to generate** — keyboard shortcut for the active panel's generate button (ARF, Bounce, and SMTP Suspension); the shortcut is hinted inline next to the Generate buttons, and paste-to-upload (`hover + Ctrl+V`) is now mentioned on every upload zone
+- **Ctrl+Enter to generate** — keyboard shortcut for the active panel's generate button (ARF, Bounce, and Abuse Suspension); the shortcut is hinted inline next to the Generate buttons, and paste-to-upload (`hover + Ctrl+V`) is now mentioned on every upload zone
 - **Clickable validation errors** — each item in the validation banner is clickable (plus Enter/Space focusable) and jumps straight to the offending field; field highlights and banner items clear live as the user fixes fields, and the banner hides itself when the list empties
 - **Double-click protection** — Create TAE JIRA, Create-and-Unsuspend, Unsuspend via AD, and Log to Sheet buttons disable themselves with an inline spinner until the extension reports back (90s safety timeout for JIRA/Unsuspend, 15s for sheet logging), preventing duplicate tickets or duplicate sheet rows
 - **Extension download button** — a button in the top-right header opens a modal with step-by-step install instructions and a direct download link for the browser extension; accessible (Escape to close, focus return, keyboard navigation); label hidden on mobile
@@ -80,14 +80,14 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Vercel Analytics & Speed Insights** — page view tracking and Core Web Vitals monitoring
 
 ### JIRA Integration
-- **Create TAE JIRA** — a "Create TAE JIRA" button appears in the bottom action row of ARF, Bounce, and SMTP Suspension output sections; creates the JIRA only (no status change, no Abuse Desk)
+- **Create TAE JIRA** — a "Create TAE JIRA" button appears in the bottom action row of ARF, Bounce, and Abuse Suspension output sections; creates the JIRA only (no status change, no Abuse Desk)
 - **Create TAE JIRA and Unsuspend** — a second button that creates the JIRA (listing all accounts if multiple, deduped), transitions it to **Done** (transition ID discovered via the API with fallback to `71`), adds a comment "Unsuspended \<accounts\>", then opens one Abuse Desk tab per account
 - **REST API creation** — creates JIRA tickets directly via `POST /rest/api/2/issue` using the browser's authenticated session cookies; no API key required; empty reports (no text and no images) are rejected with a clean error instead of filing a blank ticket
 - **Image attachments** — screenshot images are decoded from base64 and uploaded as individual attachments via JIRA's attachment API (`POST /rest/api/2/issue/{key}/attachments`); capped at 10 images / 5MB each / 10MB total — over-cap images are skipped and reported in the JIRA row (e.g. `(2 img over size cap)`) instead of failing the upload
 - **Prefilled fields** — Project (TAE, `pid=12900`), Issue Type (Task, `id=10902`), Priority (P3, `id=10000`), Summary, Description, Labels, and Zendesk link (`customfield_12211`) are all set automatically
 - **Clean JIRA/sheet output** — report type headers (e.g. #ARF, #Bounce) and screenshot filenames are excluded from the JIRA description and Google Sheet log; visual images still render inline in the output
-- **Dynamic labels** — ARF reports get the `ARF_unsuspension` label; Bounce reports get `Bounce_unsuspension`; SMTP Suspension reports get `SMTP_unsuspension`
-- **Dynamic titles** — ARF: "ARF unsuspension request"; Bounce: "Bounce unsuspension request"; SMTP: "SMTP Compromised unsuspension request"
+- **Dynamic labels** — ARF reports get the `ARF_unsuspension` label; Bounce reports get `Bounce_unsuspension`; Abuse Suspension reports get `Abuse_unsuspension`
+- **Dynamic titles** — ARF: "ARF unsuspension request"; Bounce: "Bounce unsuspension request"; Abuse: "Abuse unsuspension request"
 - **Zendesk ticket link (required)** — a "Zendesk Ticket Link" input field appears below Account in both panels; the URL is passed as `customfield_12211` in the JIRA payload; report generation is blocked if empty
 - **Auto-transition to Done** — the "Unsuspend" flow transitions the JIRA to Done status via `POST /rest/api/2/issue/{key}/transitions` with ID `71`, then adds a "Unsuspended" comment via `POST /rest/api/2/issue/{key}/comment`
 - **Fallback to paste** — if the REST API call fails (auth expired, network error), the report text is stored in `chrome.storage.local` (HTML capped at 500KB — oversized screenshots are dropped with a notice instead of blowing the storage quota) and the user is redirected to JIRA's create page for manual paste; the manual-create URL now also prefills a truncated description (first 2000 chars) alongside the summary/labels
@@ -109,17 +109,17 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
     - **Typed bridge errors** — invalid payloads, missing storage, and unknown message types get a `REPORT_GENERATOR_ERROR` reply (consumed by the matching pending action with an explanatory toast) instead of hanging until the button safety timeout
     - **Green banner** — extension detected and up to date (`Extension vX.X.X detected.`); auto-dismisses after 3 seconds and stays dismissed for that minimum version
     - **Yellow banner** — extension outdated, with direct download link for the latest version
-    - **Red banner** - extension not installed or is outdated (pre-v4.24), with direct zip install link
+    - **Red banner** - extension not installed or is outdated (pre-v4.25), with direct zip install link
     - Dismiss persists per `MIN_VERSION` in `localStorage`; reappears when min version is bumped
 
 ### Log to Sheet (Google Sheets Integration)
-- **Log to Sheet button** — a "Log to Sheet" button appears in the bottom action row of ARF, Bounce, and SMTP Suspension output sections, next to the JIRA buttons; disabled until a report is generated. The Direct Unsuspend panel has its own Log to Sheet button that fetches the pasted JIRA issue's description and logs it (type: DIRECT), one row per account
+- **Log to Sheet button** — a "Log to Sheet" button appears in the bottom action row of ARF, Bounce, and Abuse Suspension output sections, next to the JIRA buttons; disabled until a report is generated. The Direct Unsuspend panel has its own Log to Sheet button that fetches the pasted JIRA issue's description and logs it (type: DIRECT), one row per account
 - **Verified logging** — Google Apps Script URLs never return CORS headers for extension origins, so the extension detects GAS URLs and skips the CORS attempt (which always fails), going straight to an opaque `no-cors` fetch; on success it reports a verified result, on failure it surfaces the error; only allowlisted Apps Script hosts (`script.google.com`, `script.googleusercontent.com` over HTTPS) are ever fetched
 - **Unverified-delivery warning** — an opaque `no-cors` write can't be confirmed, so it shows a warning toast ("open the sheet to confirm") instead of a success toast
 - **View row link** — on verified success, the confirmation toast contains a clickable "View row" link straight to the appended cell (column G) in the Google Sheet
 - **Google Apps Script** — writes report data to a Google Sheet via a Google Apps Script web app (`fetch()` POST); the Apps Script has the spreadsheet ID embedded and appends rows directly, returning the appended row number and a direct cell URL
 - **Content-Type: application/json** — the extension sends JSON with `Content-Type` header
-- **Clean output** — report type headers (e.g. `#ARF`, `#Bounce`, `#SMTP Suspension`) and screenshot filenames are stripped from the reason field before logging to the sheet
+- **Clean output** — report type headers (e.g. `#ARF`, `#Bounce`, `#Abuse Suspension`) and screenshot filenames are stripped from the reason field before logging to the sheet
 - **Column layout** — writes to columns B–G (column A is left empty): B = Date, C = ZD Ticket ID, D = JIRA Link, E = Domain/Email, F = Unsuspension Type, G = Reason
 - **JIRA link from unsuspend flow** — the JIRA link in the sheet prefers the panel's currently displayed JIRA link, falling back to the request-scoped `jiraUrl:` entry in `chrome.storage.local` (keyed by report + panel + request, so concurrent reports never cross-link)
 - **Sheet config** — the Apps Script URL is fetched from `/api/sheet-config` (reads `APPS_SCRIPT_URL` env var)
@@ -131,11 +131,11 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Auto-closing tabs** — Abuse Desk tabs opened by the unsuspension flow clean up after themselves: each tab reports completion to the service worker, which closes it ~3s later (10–12s on failure/unverified so toasts stay readable); manually opened Abuse Desk tabs are never touched
 - **Unsuspension confirmation (status API first, badge fallback)** — after a clean Save the extension verifies from the Abuse Desk **status APIs** first, for both emails and domains: `GET /api/v1/users/status/?email=<account>&region=<region>` and, for a domain entity, `GET /api/v1/domains/status/?domain=<account>&region=<region>` (session-cookie auth, host permission already granted). **The domain endpoint carries both signals in one response** — its row includes `domain_status` *and* `customer_status` — so a domain check is a single call; asking the user endpoint with a domain instead returns 401. Both endpoints wrap their record in `data` as a **one-element array**, not an object, and the keys are `user_status` for an email and `domain_status`/`customer_status` for a domain — all three verified against live responses. A domain is only confirmed when the domain record and the customer record both read Active, matching Abuse Desk's own rule; an explicit suspension on either side is a failure, never a guess. **The response's HTTP status is deliberately ignored:** these endpoints sit behind a gunicorn proxy that stamps `401` (`Expired: 1`, `Location: .../login.html`) whenever the browser session looks stale, *while still returning the complete, valid status document in the body*. Judging the response by `response.ok` therefore threw away the only reliable reading and failed every check, including healthy ones — so usability is decided from the body alone, and a real authentication failure is caught by that body being a login page or a payload with no status key in it. Because an API read is always fresh, a positive result **short-circuits the reload entirely** — the tab closes sooner and there is no stale-render risk. Anything short of a positive API reading (unreachable, unreadable, or still reporting `Suspended` because the backend has not propagated yet) falls back to the badge.
 - **Badge fallback** — the fallback needs a page reload because the AD badge does not live-update, so the content script records a per-account verify marker and reloads. The badge must then **settle**: it is trusted only once the same value appears on two consecutive reads ~800ms apart (`stableBadgeRead` polls until agreement or timeout), because the AD page renders its results table progressively and the first non-empty read can be a stale pre-save value. A badge that settles on **Suspended** gets a **5s grace window** before failing, so an eventually-consistent re-render can't produce a false negative. If the badge is unreadable the marker is re-set with `attempt: 2` and the page reloaded once more. The marker switches the post-reload load into verification mode so the automation never re-runs. Verdicts are decided in one place in `rg-lib` (`resolveVerifiedOutcome` / `resolveDomainOutcome`), and one unreadable side never voids the other. Verdicts are relayed (AD tab → service worker → report page) and aggregated per unsuspend run: the report page shows "Unsuspension verified in Abuse Desk ✓ (N/N)", a failure list, or an unverified warning. Runs with a legacy extension stay silent instead of nagging
-- **In-panel action results** — every panel has a persistent results section under the report output: a **JIRA** row (ticket key linking to the issue, image-attachment counts, or a creation-failed state) on ARF/Bounce/SMTP, and an **Unsuspension** row on all five panels showing per-account verdict chips that update live (`… account` → ✓ verified / ✗ failed / ? unverified). A **Recheck** button appears inline next to the verdict chips when any accounts are failed or unverified; clicking it re-queries the current status for **only those accounts** through the same status APIs used to verify the run, and updates their chips in place — it never re-runs the unsuspension, so no Abuse Desk automation and no duplicate JIRA comment. Once everything is confirmed the button hides itself. The Clear button resets the section. The extension renders no toasts on the report page — the web app owns all notifications, so nothing overlaps
+- **In-panel action results** — every panel has a persistent results section under the report output: a **JIRA** row (ticket key linking to the issue, image-attachment counts, or a creation-failed state) on ARF/Bounce/Abuse, and an **Unsuspension** row on all five panels showing per-account verdict chips that update live (`… account` → ✓ verified / ✗ failed / ? unverified). A **Recheck** button appears inline next to the verdict chips when any accounts are failed or unverified; clicking it re-queries the current status for **only those accounts** through the same status APIs used to verify the run, and updates their chips in place — it never re-runs the unsuspension, so no Abuse Desk automation and no duplicate JIRA comment. Once everything is confirmed the button hides itself. The Clear button resets the section. The extension renders no toasts on the report page — the web app owns all notifications, so nothing overlaps
 - **One-shot unsuspend reason** — the stored reason is timestamped `{reason, ts}` and only valid for 90 seconds, then ignored — stale reasons can never auto-trigger unsuspension on later manual visits to Abuse Desk pages; reasons are stored per-request plus per-account (`unsuspendReason:<requestId>:<account>`) so slow bulk tabs always find a fresh reason, and a failed verify-marker write fails closed instead of reload-looping
 - **Abuse Desk automation** — the extension's content script on `abusedesk.ops.titan.email` automatically:
   1. Waits for the **Unblock** button (tolerant matching — case/whitespace-insensitive, skips disabled/hidden buttons; an already-Active account with no button reports confirmed instead of failed)
-  2. Pastes the stored reason (JIRA URL for ARF/Bounce/SMTP/Direct, "Password Changed" for IP Spike) into the dialog-scoped textarea
+  2. Pastes the stored reason (JIRA URL for ARF/Bounce/Abuse/Direct, "Password Changed" for IP Spike) into the dialog-scoped textarea
   3. Clicks **Save reason and proceed**
   4. Polls up to ~5s for visible error elements after saving (slow networks) before reporting success (a failure toast appears instead if errors are detected)
 - **Verdict causes** — unverified/failed verdict chips carry the failure cause in their tooltip (e.g. which storage keys were checked)
@@ -143,9 +143,9 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Region-aware URL** — Abuse Desk URL includes the correct `region` parameter (`us-east-1` for NA, `eu-central-1` for EU) based on MX-based region detection; region is passed through all unsuspend flows (JIRA-and-unsuspend, no-JIRA, and retry)
 - **Fallback toast** — shows success/failure toast notifications at each step for user feedback
 
-### IP Spike & SMTP Suspension Panels
-- **Dedicated panels** — IP Spike and SMTP Suspension panels displayed alongside ARF and Bounce; responsive layout: 1 column (<900px), 2 columns (900–1399px), 3 columns (1400–1799px), 4 columns (≥1800px)
-- **Panel order** - ARF → Bounce → IP Spike → SMTP Suspension → Direct Unsuspend → Domain Check
+### IP Spike & Abuse Suspension Panels
+- **Dedicated panels** — IP Spike and Abuse Suspension panels displayed alongside ARF and Bounce; responsive layout: 1 column (<900px), 2 columns (900–1399px), 3 columns (1400–1799px), 4 columns (≥1800px)
+- **Panel order** - ARF → Bounce → IP Spike → Abuse Suspension → Direct Unsuspend → Domain Check
 - **Account field** — enter the account email/domain; domain lookup auto-fills from the account input (same as ARF/Bounce)
 - **Domain Lookup** — same WHOIS/Website/DKIM widget as ARF and Bounce panels
 - **Partner Panel link** — "Check on Partner Panel" link opens `admin.titan.email` for manual lookups
@@ -165,20 +165,21 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Password changed after suspension** (IP Spike) — required dropdown field; auto-check verifies via partner panel; manual selection also supported
 - **Unsuspend via AD** — opens Abuse Desk tabs directly (no JIRA created); reason is hardcoded to "Password Changed"
 
-#### SMTP Suspension
+#### Abuse Suspension
 - **Account & Zendesk link** — required fields for the account and Zendesk ticket link
+- **Other blocked emails in domain** — required Yes/No ("Other Blocked Email in Domain?") with a conditional "Blocked Email Account(s) in Same Domain" field when Yes, mirroring Bounce: the report lists them, one JIRA covers all accounts, and one Abuse Desk tab opens per account on unsuspend
 - **Domain auto-fill** — typing or pasting in the Account field auto-populates the Domain Lookup input and triggers lookup (same as ARF/Bounce)
 - **Domain Lookup** — same WHOIS/Website/DKIM widget as ARF and Bounce panels; website and DKIM are informational only (not validated)
 - **Laravel .env check** — automatically probes `/.env`, `/.env.backup`, `/.env.old`, `/api/.env` for exposed Laravel config files containing SMTP credentials; results shown as coloured badges (⚠ Exposed / ✓ Not Found) with skeleton shimmer while checking
 - **XML-RPC check** — automatically probes `/xmlrpc.php` with an XML-RPC `system.listMethods` call to detect publicly accessible WordPress XML-RPC endpoints; results shown as coloured badges (⚠ Accessible / ✓ Not Found) with skeleton shimmer while checking
 - **WordPress detection** — automatically probes for WordPress signatures (`wp-content`/`wp-includes` in page source, `/wp-login.php` login form, WP REST API at `/wp-json/wp/v2/users`); results shown as coloured badges (⚠ Detected / ✓ Not Found) with skeleton shimmer while checking; always appears in report as `Hosted on WordPress: Yes / No / Not Checked`
-- **Password changed after suspension** (SMTP Suspension) — required dropdown field; auto-check verifies via partner panel and auto-selects the "Password changed" assurance when confirmed
+- **Password changed after suspension** (Abuse Suspension) — required dropdown field; auto-check verifies via partner panel and auto-selects the "Password changed" assurance when confirmed
 - **Assurances** (required) — single-group assurance buttons: Virus scan shared, Fixed SMTP issues, + Other (custom text); "Password changed" is auto-selected based on partner panel check (not a manual button)
 - **Screenshot upload** — drag-and-drop or file picker for virus scan evidence images; renders inline in the output
 - **Generate report** — produces a structured text report with domain age, DKIM status ("Set" or "Not Set" only), Laravel SMTP compromise status, XML-RPC vulnerability status, WordPress detection, and selected assurances
-- **JIRA** — creates TAE JIRA with title "SMTP Compromised unsuspension request" and `SMTP_unsuspension` label
+- **JIRA** — creates TAE JIRA with title "Abuse unsuspension request" and `Abuse_unsuspension` label
 - **Unsuspend** — creates JIRA → transitions to Done → opens Abuse Desk (uses ZD link as reason)
-- **Log to Sheet** — logs the report to the tracking Google Sheet (type: SMTP)
+- **Log to Sheet** — logs the report to the tracking Google Sheet (type: ABUSE)
 - **Sticky generate + clear** — generate button sticks to the bottom of the panel; Clear button sits below it (same as ARF/Bounce)
 
 ### Direct Unsuspend Panel
@@ -228,7 +229,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Custom event architecture** — region detection dispatches a `regionchange` event on the account input to re-trigger link updaters without causing infinite loops
 
 ### Testing
-- **757 unit tests across 29 files** - covers `sanitiseDomain` (39 edge cases), `checkRateLimit`/`classifyFetchError`/token helpers, website-check helpers, `withMiddleware` CORS/rate-limit middleware, `safeEqual` (10 cases), `createCache` (8 cases including TTL expiry and pruning), `getClientIp` (6 cases), `rateLimitInMemory` (6 cases), pure functions `escapeHtml`/`parseCsvRow`/`sanitiseDomainInput`/`sanitiseAccountInput`/`describeReason`/`parseAgeToDays` plus pending-request TTL eviction, screenshot cap arithmetic, and typed extension-error validation, website-check-helpers (10 cases), RDAP response parsing (12 cases), DKIM lookup and config (18 cases), API fetch wrappers (15 cases), MX region detection (11 cases), extension `rg-lib` (~100 assertions), background timeout/unsuspend flows, auth redirects, extension-package verification, bridge messaging, Abuse Desk helpers, and Partner Panel helpers
+- **771 unit tests across 30 files** - covers `sanitiseDomain` (39 edge cases), `checkRateLimit`/`classifyFetchError`/token helpers, website-check helpers, `withMiddleware` CORS/rate-limit middleware, `safeEqual` (10 cases), `createCache` (8 cases including TTL expiry and pruning), `getClientIp` (6 cases), `rateLimitInMemory` (6 cases), pure functions `escapeHtml`/`parseCsvRow`/`sanitiseDomainInput`/`sanitiseAccountInput`/`describeReason`/`parseAgeToDays` plus pending-request TTL eviction, screenshot cap arithmetic, and typed extension-error validation, website-check-helpers (10 cases), RDAP response parsing (12 cases), DKIM lookup and config (18 cases), API fetch wrappers (15 cases), MX region detection (11 cases), extension `rg-lib` (~100 assertions), background timeout/unsuspend flows, auth redirects, extension-package verification, bridge messaging, Abuse Desk helpers, and Partner Panel helpers
 - **rg-lib.test.js** — unit tests for the extension's shared logic module: `analyzeHistory` (suspension/password-change matching incl. "Unsuspended" exclusion and case-insensitivity), `buildJiraIssueBody` (project/type/priority IDs, per-panel labels, conditional Zendesk field), `extractImagesRegex` (base64 extraction, alt-derived filenames, fallbacks), `buildFallbackJiraUrl` (param correctness + 2000-char description truncation), `isReasonFresh` (90s TTL boundary conditions), plus `capInlineImages` (count/per-image/total caps), `matchesActiveStatus` (word-boundary, rejects `inactive`), `createPendingMap` (request-keyed async slots), `discoverDoneTransitionId` (Done-over-Closed preference), `isValidJiraCreatePayload`, `buildBulkSummary` (dedupe), per-account reason keys, Apps Script URL allowlisting, storage janitor (`findStaleStorageKeys`), the fallback-HTML size gate, JIRA issue-key extraction (`extractJiraIssueKey`) and description message validation
 - **Config integrity checks** — all keyword/pattern arrays are verified at test time for empty strings and lowercase consistency
 - **Pure function extraction** — `escapeHtml`, `parseCsvRow`, `sanitiseDomainInput`, `sanitiseAccountInput` extracted to `scripts/pure.js` for testability; `app.js` re-exports from there; the extension equivalent lives in `extension/rg-lib.js`
@@ -284,7 +285,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 ## Project Structure
 
 ```
-├── index.html                      # Main app UI (ARF, Bounce, IP Spike, SMTP Suspension, Direct Unsuspend, and Domain Check panels)
+├── index.html                      # Main app UI (ARF, Bounce, IP Spike, Abuse Suspension, Direct Unsuspend, and Domain Check panels)
 ├── login.html                      # Password login page
 ├── favicon.svg                     # App favicon
 ├── middleware.js                   # Vercel Edge middleware (auth gate + HMAC cookie verification)
@@ -305,7 +306,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 │   ├── login.js                    # Login handler — constant-time password check, rate limited, sets signed auth cookie
 │   └── sheet-config.js             # Returns Google Sheet ID and Apps Script URL from env vars for Log to Sheet feature
 ├── scripts/
-  │   ├── app.js                      # Core app logic (ARF, Bounce, SMTP Suspension generate; IP Spike/Direct unsuspend; domain lookup; CSV; unified state; event delegation)
+  │   ├── app.js                      # Core app logic (ARF, Bounce, Abuse Suspension generate; IP Spike/Direct unsuspend; domain lookup; CSV; unified state; event delegation)
  │   ├── pure.js                     # Pure functions (escapeHtml, parseCsvRow, sanitiseDomainInput, sanitiseAccountInput, pending-request TTL eviction, screenshot cap arithmetic) — no DOM dependencies
  │   ├── api.js                      # Frontend API helpers (fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx, fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck — throws on non-2xx)
  │   ├── auth.js                     # Safe login-redirect helpers (internal-path only)
@@ -314,7 +315,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 ├── styles/
 │   └── main.css                    # All styles (light/dark theme tokens, layout, stepper, skeleton shimmer, toast types, extension modal, responsive)
 ├── extension/                      # Chrome extension (Manifest V3) for JIRA integration, Abuse Desk automation, and Google Sheets logging
-  │   ├── manifest.json               # Extension config: v4.24, permissions, ES-module service worker, content scripts for webapp, JIRA, Abuse Desk, and Partner Panel
+  │   ├── manifest.json               # Extension config: v4.25, permissions, ES-module service worker, content scripts for webapp, JIRA, Abuse Desk, and Partner Panel
  │   ├── rg-lib.js                   # Shared pure logic (ESM): history analysis, JIRA body builder, image extraction + caps, fallback URL builder, reason-TTL check, per-account reason keys, transition discovery, pending-map, storage janitor — imported by the service worker and unit-tested
  │   ├── background.js               # Module service worker: create-jira with payload validation (+optional markDone with discovered transition), log-to-sheet with verified response and URL allowlist, keyed partner-panel-lookup (closes its tab, analyzes raw events), open-abusedesk-tabs, startup storage janitor
  │   ├── webapp-helpers.js           # Classic-script pure helpers for the webapp bridge: origin rules, reply routing, message validation, error replies, outbound-type guard, PONG throttle
@@ -469,7 +470,7 @@ APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec  # optional — for 
 5. Suspension Date and Last Password Changed dates appear in a results card below the dropdown
 6. Click **Unsuspend via AD** — opens Abuse Desk tabs directly with reason "Password Changed" (no JIRA created)
 
-### SMTP Suspension
+### Abuse Suspension
 1. Enter the account email/domain in the Account field — domain auto-fills and lookup runs automatically
 2. Enter the Zendesk ticket link (required)
 3. Review domain lookup results (website and DKIM are informational, not validated)
@@ -477,8 +478,8 @@ APPS_SCRIPT_URL=https://script.google.com/macros/s/.../exec  # optional — for 
 5. Click **Auto-check** to verify password change via partner panel; "Password changed" assurance auto-selects if confirmed
 6. Select additional assurances: Virus scan shared and/or Fixed SMTP issues (at least one required)
 7. Upload virus scan evidence screenshots (optional)
-8. Click **Generate SMTP Suspension Report** → report with domain age, DKIM, Laravel SMTP compromise, XML-RPC vulnerability, WordPress detection, and assurances appears
-9. Click **Create TAE JIRA** → JIRA ticket created with title "SMTP Compromised unsuspension request"
+8. Click **Generate Abuse Suspension Report** → report with domain age, DKIM, Laravel SMTP compromise, XML-RPC vulnerability, WordPress detection, and assurances appears
+9. Click **Create TAE JIRA** → JIRA ticket created with title "Abuse unsuspension request"
 10. Or click **Create TAE JIRA and Unsuspend** → JIRA created + marked Done + Abuse Desk opens
 11. Click **Log to Sheet** to append the report to the tracking Google Sheet
 

@@ -7,7 +7,7 @@ import { parseAccountList, validateAccountIdentifier } from './pure.js';
 export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDetail) {
   if (!validateAccountIdentifier(account)) return null;
   const accounts = [account];
-  if (prefix === 'bounce' && otherBlocked === 'Yes') {
+  if ((prefix === 'bounce' || prefix === 'abusesuspend') && otherBlocked === 'Yes') {
     const blockedRaw = (blockedDetail || '').trim();
     if (blockedRaw) {
       const blocked = parseAccountList(blockedRaw);
@@ -21,7 +21,7 @@ export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDet
 
 export function getSheetReportType(prefix) {
   if (prefix === 'arf') return 'ARF';
-  if (prefix === 'smtpsuspend') return 'SMTP';
+  if (prefix === 'abusesuspend') return 'ABUSE';
   if (prefix === 'direct') return 'DIRECT';
   return 'BOUNCE';
 }
@@ -55,7 +55,8 @@ export function parseJiraSummaryAccounts(summary) {
   const typePatterns = [
     ['ARF', /\barf\b/i],
     ['Bounce', /\bbounce\b/i],
-    ['SMTP Compromised', /\bsmtp compromised\b/i],
+    ['Abuse', /\babuse unsuspension\b/i],
+    ['Abuse', /\bsmtp compromised\b/i],
   ];
   let type = null;
   let typeIdx = Infinity;
@@ -69,7 +70,7 @@ export function parseJiraSummaryAccounts(summary) {
 export function cleanSheetReason(reportText) {
   return reportText
     .split('\n')
-    .filter(line => !line.startsWith('#ARF') && !line.startsWith('#Bounce') && !line.startsWith('#SMTP Suspension'))
+    .filter(line => !line.startsWith('#ARF') && !line.startsWith('#Bounce') && !line.startsWith('#Abuse Suspension') && !line.startsWith('#SMTP Suspension'))
     .filter(line => !/^── (Screenshots|Assurance Screenshots) ──$/.test(line.trim()))
     .filter(line => !/^\d+\.\s+\S+\.(png|jpg|jpeg|gif|webp)$/i.test(line.trim()))
     .join('\n')
