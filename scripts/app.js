@@ -2088,7 +2088,7 @@ function clearIPspike(opts) {
 
 // ── Abuse Suspension Generate / Clear ──────────────────────────────────
 function validateAbuseSuspend() {
-  const fieldIds = ['abusesuspend-account', 'abusesuspend-zd-link', 'abusesuspend-domain-input', 'abusesuspend-other-blocked', 'abusesuspend-other-blocked-detail'];
+  const fieldIds = ['abusesuspend-account', 'abusesuspend-zd-link', 'abusesuspend-domain-input', 'abusesuspend-other-blocked', 'abusesuspend-other-blocked-detail', 'abusesuspend-pwd-changed'];
   clearFieldErrors(fieldIds);
   const errors = [];
   if (!v('abusesuspend-account')) errors.push({ id: 'abusesuspend-account', label: 'Account' });
@@ -2096,6 +2096,8 @@ function validateAbuseSuspend() {
   if (!v('abusesuspend-other-blocked')) errors.push({ id: 'abusesuspend-other-blocked', label: 'Other Blocked Email in Domain' });
   if (v('abusesuspend-other-blocked') === 'Yes' && !v('abusesuspend-other-blocked-detail'))
     errors.push({ id: 'abusesuspend-other-blocked-detail', label: 'Blocked Email Account(s) in Same Domain' });
+  if (v('abusesuspend-pwd-changed') !== 'Yes')
+    errors.push({ id: 'abusesuspend-pwd-changed', label: 'Password changed after suspension (must be Yes)' });
   const abuseDkimErr = dkimLookupError('abusesuspend');
   if (abuseDkimErr) errors.push(abuseDkimErr);
   const assurances = getActiveAssurances('abusesuspend');
@@ -2106,10 +2108,10 @@ function validateAbuseSuspend() {
 
 function generateAbuseSuspend() {
   try {
+    queuePasswordChecks();
     const errors = validateAbuseSuspend();
     if (showValidationErrors('abusesuspend', errors)) return;
     document.getElementById('abusesuspend-validation-banner').classList.remove('visible');
-    queuePasswordChecks();
 
     const assurances = getActiveAssurances('abusesuspend');
     const whois = state.abusesuspend.whois;

@@ -210,4 +210,20 @@ describe('Abuse Suspension auto password check', () => {
   it('drops the old text-row CSS', () => {
     assert.doesNotMatch(MAIN_CSS, /#abusesuspend-pwd-check-rows/);
   });
+
+  it('requires the password-changed answer to be Yes before generating', () => {
+    const validate = sliceBetween(APP_JS, 'function validateAbuseSuspend()', 'function generateAbuseSuspend()');
+    assert.match(validate, /'abusesuspend-pwd-changed'/);
+    assert.match(validate, /if \(v\('abusesuspend-pwd-changed'\) !== 'Yes'\)/);
+    assert.match(validate, /label: 'Password changed after suspension \(must be Yes\)'/);
+  });
+
+  it('kicks off password checks before validating on Generate', () => {
+    const generate = sliceBetween(APP_JS, 'function generateAbuseSuspend()', 'function clearAbuseSuspend(opts)');
+    const queueAt = generate.indexOf('queuePasswordChecks()');
+    const validateAt = generate.indexOf('validateAbuseSuspend()');
+    assert.notEqual(queueAt, -1, 'generate does not queue password checks');
+    assert.notEqual(validateAt, -1, 'generate does not validate');
+    assert.ok(queueAt < validateAt, 'password checks must be queued before validation runs');
+  });
 });
