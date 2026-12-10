@@ -641,9 +641,9 @@
       </div>
       <div class="panel-body">
         <div class="field">
-          <label for="direct-jira-link">JIRA Link<span class="req">*</span></label>
-          <input type="url" id="direct-jira-link" aria-required="true" placeholder="e.g. https://jira.directi.com/browse/TAE-12345">
-          <span class="hint">Used as the Abuse Desk unblock reason only if the Reason field below is left blank; its description is logged to the sheet</span>
+          <label for="direct-jira-link">JIRA Link (optional)</label>
+          <input type="url" id="direct-jira-link" placeholder="e.g. https://jira.directi.com/browse/TAE-12345">
+          <span class="hint">Required only if the Reason field below is blank; auto-fills Account and is marked Done after unsuspend. Log to Sheet needs a JIRA link</span>
         </div>
         <div class="field">
           <label for="direct-account">Account<span class="req">*</span><span class="region-chip" id="direct-region-chip" hidden></span></label>
@@ -653,7 +653,7 @@
         <div class="field">
           <label for="direct-reason">Unsuspension Reason (optional)</label>
           <input type="text" id="direct-reason" placeholder="e.g. Password changed and customer confirmed — leave blank to use the JIRA link">
-          <span class="hint">Posted as the Abuse Desk unblock reason. Blank uses the JIRA link above.</span>
+          <span class="hint">Posted as the Abuse Desk unblock reason. Required when the JIRA link is blank; otherwise the JIRA link is used.</span>
         </div>
         <!-- Domain Lookup (Direct) -->
         <div class="domain-lookup-wrap">

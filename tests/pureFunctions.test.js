@@ -670,6 +670,17 @@ describe('resolveDirectUnsuspendReason', () => {
     assert.equal(resolveDirectUnsuspendReason(null, jiraLink), jiraLink);
     assert.equal(resolveDirectUnsuspendReason(undefined, jiraLink), jiraLink);
   });
+
+  it('uses the custom reason when there is no JIRA link', () => {
+    assert.equal(resolveDirectUnsuspendReason('Customer confirmed cleanup', ''), 'Customer confirmed cleanup');
+    assert.equal(resolveDirectUnsuspendReason('  Customer confirmed  ', ''), 'Customer confirmed');
+  });
+
+  it('returns empty when both the custom reason and the JIRA link are blank', () => {
+    assert.equal(resolveDirectUnsuspendReason('', ''), '');
+    assert.equal(resolveDirectUnsuspendReason('   ', ''), '');
+    assert.equal(resolveDirectUnsuspendReason(null, ''), '');
+  });
 });
 
 describe('cleanSheetReason', () => {

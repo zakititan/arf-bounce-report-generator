@@ -39,6 +39,12 @@ describe('Direct Unsuspend reason field markup', () => {
     assert.doesNotMatch(field, /aria-required="true"/);
     assert.doesNotMatch(field, /class="req"/);
   });
+
+  it('does not mark the JIRA link required — a filled reason can replace it', () => {
+    const field = sliceBetween(INDEX_HTML, 'for="direct-jira-link"', '</div>');
+    assert.doesNotMatch(field, /aria-required="true"/);
+    assert.doesNotMatch(field, /class="req"/);
+  });
 });
 
 describe('Direct Unsuspend reason wiring in scripts/app.js', () => {
@@ -70,6 +76,12 @@ describe('Direct Unsuspend reason wiring in scripts/app.js', () => {
     assert.doesNotMatch(unsuspendDirect, /reason: jiraLink,/);
   });
 
+  it('validates the JIRA URL only when one is entered, and rejects both-blank', () => {
+    assert.match(validateDirectInputs, /if \(jiraLink && !isSafeJiraUrl\(jiraLink\)\)/);
+    assert.match(validateDirectInputs, /if \(!reason\) \{/);
+    assert.match(validateDirectInputs, /Please enter a JIRA link or an unsuspension reason/);
+  });
+
   it('still sends the JIRA link as zdLink', () => {
     assert.match(unsuspendDirect, /zdLink: jiraLink,/);
   });
@@ -81,5 +93,10 @@ describe('Direct Unsuspend reason wiring in scripts/app.js', () => {
   it('does not feed the custom reason into Log to Sheet', () => {
     assert.doesNotMatch(logDirectToSheet, /direct-reason/);
     assert.doesNotMatch(logDirectToSheet, /resolveDirectUnsuspendReason/);
+  });
+
+  it('still requires a JIRA link to log to the sheet', () => {
+    assert.match(logDirectToSheet, /if \(!jiraLink\) \{/);
+    assert.match(logDirectToSheet, /Log to Sheet needs a JIRA link/);
   });
 });

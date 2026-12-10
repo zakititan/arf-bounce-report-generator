@@ -2425,7 +2425,7 @@ function unsuspendAccount(prefix, btn) {
   beginUnsuspendTracking(accounts.length, prefix, accounts, requestId);
 }
 
-// ── Direct Unsuspend panel (no report — account + JIRA link only) ──────
+// ── Direct Unsuspend panel (no report — account + JIRA link and/or reason) ──
 function validateDirectInputs() {
   const accounts = parseAccountList(document.getElementById('direct-account')?.value.trim() || '');
   if (!accounts) {
@@ -2433,8 +2433,16 @@ function validateDirectInputs() {
     return null;
   }
   const jiraLink = document.getElementById('direct-jira-link')?.value.trim() || '';
-  if (!isSafeJiraUrl(jiraLink)) {
+  if (jiraLink && !isSafeJiraUrl(jiraLink)) {
     showToast('Please enter a valid JIRA link (https://jira.directi.com/browse/…).', 'warning');
+    return null;
+  }
+  const reason = resolveDirectUnsuspendReason(
+    document.getElementById('direct-reason')?.value || '',
+    jiraLink
+  );
+  if (!reason) {
+    showToast('Please enter a JIRA link or an unsuspension reason.', 'warning');
     return null;
   }
   const suspType = getDirectSheetReportType(document.getElementById('direct-susp-type')?.value || '');
@@ -2442,10 +2450,6 @@ function validateDirectInputs() {
     showToast('Please select a suspension type.', 'warning');
     return null;
   }
-  const reason = resolveDirectUnsuspendReason(
-    document.getElementById('direct-reason')?.value || '',
-    jiraLink
-  );
   return { accounts, jiraLink, suspType, reason };
 }
 
@@ -2516,6 +2520,11 @@ async function logDirectToSheet(btn) {
   const inputs = validateDirectInputs();
   if (!inputs) return;
   const { accounts, jiraLink, suspType } = inputs;
+
+  if (!jiraLink) {
+    showToast('Log to Sheet needs a JIRA link.', 'warning');
+    return;
+  }
 
   setBtnPending(btn, 'Fetching JIRA…', 30000);
   const fetched = await fetchJiraDescription(jiraLink);
