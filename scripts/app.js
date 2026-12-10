@@ -16,7 +16,7 @@
 import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
          fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck, fetchMailRecords } from './api.js';
 import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
-import { buildUnsuspendAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
+import { buildUnsuspendAccounts, buildPasswordCheckAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
   showToast, showToastLink, initThemeToggle,
   clearFieldErrors, showValidationErrors,
@@ -204,11 +204,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.data && e.data.type === 'REPORT_GENERATOR_ERROR') {
       setPartnerPanelResult({ success: false, error: describeExtensionError(e.data.code) });
       _activePartnerRequestId = null;
+      advancePasswordCheckQueue();
       return;
     }
     if (e.data && e.data.type === 'PARTNER_PANEL_RESULT') {
       setPartnerPanelResult(e.data.data);
       _activePartnerRequestId = null;
+      advancePasswordCheckQueue();
     }
   });
 
@@ -222,6 +224,13 @@ const _reportContextIds = {};
 let _lastUnsuspendPanel = null;
 let _activeUnsuspendRequestId = null;
 let _activePartnerRequestId = null;
+// Abuse Suspension auto password checks run one at a time (single-slot result
+// routing); _pwdCheckKey dedupes auto triggers for an unchanged account set.
+let _pwdCheckQueue = [];
+let _pwdCheckInFlight = null;
+let _pwdCheckKey = '';
+let _pwdCheckTimer = null;
+const PWD_CHECK_TIMEOUT_MS = 65000;
 // Assigned during init; lets top-level code (e.g. Clear) cancel an in-flight
 // unsuspension tracking session for a panel.
 let _cancelUnsuspendTracking = null;
@@ -945,7 +954,7 @@ function initEventDelegation() {
         toggleResultCard(target.closest('.result-card').id.replace('-domain-result', ''));
         break;
       case 'check-password':
-        checkPasswordChange(panel);
+        panel === 'abusesuspend' ? queuePasswordChecks(true) : checkPasswordChange(panel);
         break;
       case 'remove-screenshot': {
         const idx = parseInt(target.getAttribute('data-index'), 10);
@@ -1233,6 +1242,7 @@ async function _doLookup(prefix) {
         checkWordPressVuln(domain),
       ] : []),
     ]);
+    if (prefix === 'abusesuspend') queuePasswordChecks();
     btn.disabled = false;
     btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Lookup';
     state[prefix].lookupInFlight = false;
@@ -2092,6 +2102,7 @@ function generateAbuseSuspend() {
     const errors = validateAbuseSuspend();
     if (showValidationErrors('abusesuspend', errors)) return;
     document.getElementById('abusesuspend-validation-banner').classList.remove('visible');
+    queuePasswordChecks();
 
     const assurances = getActiveAssurances('abusesuspend');
     const whois = state.abusesuspend.whois;
@@ -2147,6 +2158,14 @@ function clearAbuseSuspend(opts) {
     ['abusesuspend-account', 'abusesuspend-zd-link', 'abusesuspend-domain-input', 'abusesuspend-pwd-changed', 'abusesuspend-other-blocked', 'abusesuspend-other-blocked-detail'],
     [],
     { clearScreenshots: true, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
+      _pwdCheckQueue = [];
+      _pwdCheckInFlight = null;
+      _pwdCheckKey = '';
+      clearTimeout(_pwdCheckTimer);
+      _activePartnerRequestId = null;
+      const pwdRows = document.getElementById('abusesuspend-pwd-check-rows');
+      if (pwdRows) pwdRows.innerHTML = '';
+      resetPasswordCheckButton('abusesuspend');
       const results = document.getElementById('abusesuspend-partner-results');
       if (results) results.style.display = 'none';
       const pwdBtn = document.querySelector('[data-value="Password changed"][data-panel="abusesuspend"]');
@@ -2739,8 +2758,57 @@ function logToSheet(prefix) {
   showToast('Logging to Sheet…');
 }
 
-function checkPasswordChange(prefix) {
-  const account = document.getElementById(prefix + '-account')?.value.trim() || '';
+function queuePasswordChecks(force) {
+  const accounts = buildPasswordCheckAccounts(
+    v('abusesuspend-account'),
+    v('abusesuspend-other-blocked'),
+    v('abusesuspend-other-blocked-detail')
+  );
+  if (!accounts.length) {
+    // Auto triggers stay silent for domain-only accounts, but an explicit
+    // Auto-check click keeps its legacy behaviour (searches what was typed).
+    if (force) checkPasswordChange('abusesuspend');
+    return;
+  }
+  const key = accounts.join(',').toLowerCase();
+  if (!force && key === _pwdCheckKey) return;
+  _pwdCheckKey = key;
+  accounts.forEach(account => {
+    if (account !== _pwdCheckInFlight && !_pwdCheckQueue.includes(account)) _pwdCheckQueue.push(account);
+  });
+  pumpPasswordCheckQueue();
+}
+
+function pumpPasswordCheckQueue() {
+  if (_pwdCheckInFlight || !_pwdCheckQueue.length) return;
+  const account = _pwdCheckQueue.shift();
+  _pwdCheckInFlight = account;
+  clearTimeout(_pwdCheckTimer);
+  _pwdCheckTimer = setTimeout(() => {
+    if (_pwdCheckInFlight !== account) return;
+    setPartnerPanelResult({ success: false, error: 'Partner Panel check timed out', account });
+    _activePartnerRequestId = null;
+    advancePasswordCheckQueue();
+  }, PWD_CHECK_TIMEOUT_MS);
+  checkPasswordChange('abusesuspend', account);
+}
+
+function advancePasswordCheckQueue() {
+  clearTimeout(_pwdCheckTimer);
+  _pwdCheckTimer = null;
+  _pwdCheckInFlight = null;
+  pumpPasswordCheckQueue();
+}
+
+function resetPasswordCheckButton(prefix) {
+  const btn = document.querySelector('[data-action="check-password"][data-panel="' + prefix + '"]');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Auto-check';
+}
+
+function checkPasswordChange(prefix, accountOverride) {
+  const account = accountOverride || document.getElementById(prefix + '-account')?.value.trim() || '';
   if (!account) {
     showToast('Please enter an account first.', 'warning');
     return;
@@ -2768,26 +2836,29 @@ function checkPasswordChange(prefix) {
 function setPartnerPanelResult(result) {
   const prefix = window.__partnerPanelPrefix || 'ipspike';
   const select = document.getElementById(prefix + '-pwd-changed');
-  const btn = document.querySelector('[data-action="check-password"][data-panel="' + prefix + '"]');
   const resultsPanel = document.getElementById(prefix + '-partner-results');
   const suspDateEl = document.getElementById(prefix + '-suspension-date');
   const pwdDateEl = document.getElementById(prefix + '-pwd-changed-date');
+  // Queued Abuse Suspension checks report per mailbox; only the main
+  // account's result may touch the dropdown, dates, assurance, and toasts.
+  const queuedAccount = prefix === 'abusesuspend' ? _pwdCheckInFlight : null;
+  const resultAccount = (result && result.account) || queuedAccount || '';
+  const mainAccount = document.getElementById(prefix + '-account')?.value.trim() || '';
+  const isMain = !queuedAccount || !resultAccount || resultAccount.toLowerCase() === mainAccount.toLowerCase();
 
-  if (btn) {
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Auto-check';
-  }
+  resetPasswordCheckButton(prefix);
 
   if (!result.success) {
-    showToast('Partner Panel check failed: ' + (result.error || 'Unknown error'), 'error');
+    if (queuedAccount) renderPasswordCheckRow(queuedAccount, result);
+    if (isMain) showToast('Partner Panel check failed: ' + (result.error || 'Unknown error'), 'error');
     return;
   }
 
-  if (select) {
+  if (isMain && select) {
     select.value = result.passwordChanged ? 'Yes' : 'No';
   }
 
-  if (prefix === 'abusesuspend') {
+  if (prefix === 'abusesuspend' && isMain) {
     const pwdBtn = document.querySelector('[data-value="Password changed"][data-panel="abusesuspend"]');
     if (pwdBtn) {
       if (result.passwordChanged) {
@@ -2802,16 +2873,50 @@ function setPartnerPanelResult(result) {
 
   if (resultsPanel) {
     resultsPanel.style.display = 'flex';
-    if (suspDateEl) suspDateEl.textContent = result.suspensionDate || 'N/A';
-    if (pwdDateEl) pwdDateEl.textContent = result.lastPasswordResetDate || 'N/A';
-    setValueFade(suspDateEl);
-    setValueFade(pwdDateEl);
+    if (isMain) {
+      if (suspDateEl) suspDateEl.textContent = result.suspensionDate || 'N/A';
+      if (pwdDateEl) pwdDateEl.textContent = result.lastPasswordResetDate || 'N/A';
+      setValueFade(suspDateEl);
+      setValueFade(pwdDateEl);
+    }
   }
 
-  const msg = result.passwordChanged
-    ? 'Password WAS changed after suspension'
-    : 'Password was NOT changed after suspension';
-  showToast(msg, result.passwordChanged ? 'success' : 'warning');
+  if (queuedAccount) {
+    renderPasswordCheckRow(resultAccount || queuedAccount, result);
+    if (resultsPanel) resultsPanel.style.display = 'flex';
+  }
+
+  if (isMain) {
+    const msg = result.passwordChanged
+      ? 'Password WAS changed after suspension'
+      : 'Password was NOT changed after suspension';
+    showToast(msg, result.passwordChanged ? 'success' : 'warning');
+  }
+}
+
+function renderPasswordCheckRow(account, result) {
+  const wrap = document.getElementById('abusesuspend-pwd-check-rows');
+  if (!wrap || !account) return;
+  Array.from(wrap.children).forEach(el => {
+    if (el.dataset.account === account) el.remove();
+  });
+  const row = document.createElement('div');
+  row.className = 'partner-result-row';
+  row.dataset.account = account;
+  const labelEl = document.createElement('span');
+  labelEl.className = 'partner-result-label';
+  labelEl.textContent = account;
+  const valueEl = document.createElement('span');
+  valueEl.className = 'partner-result-value';
+  valueEl.textContent = !result.success
+    ? 'Check failed'
+    : result.passwordChanged
+      ? 'Changed' + (result.lastPasswordResetDate ? ' (reset ' + result.lastPasswordResetDate + ')' : '')
+      : 'Not changed';
+  row.appendChild(labelEl);
+  row.appendChild(valueEl);
+  wrap.appendChild(row);
+  setValueFade(valueEl);
 }
 
 // ── Extension Modal ───────────────────────────────────────

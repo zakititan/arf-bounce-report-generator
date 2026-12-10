@@ -19,6 +19,21 @@ export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDet
   return accounts;
 }
 
+// Mailboxes for the Abuse Suspension Partner Panel password check: the main
+// account plus any additional blocked mailboxes. Bare domains are skipped
+// (the check needs a mailbox) and invalid detail degrades to main-only.
+export function buildPasswordCheckAccounts(account, otherBlocked, blockedDetail) {
+  const all = buildUnsuspendAccounts(account, 'abusesuspend', otherBlocked, blockedDetail) || [account];
+  const seen = new Set();
+  return all.filter(value => {
+    if (!validateAccountIdentifier(value) || !value.includes('@')) return false;
+    const key = value.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function getSheetReportType(prefix) {
   if (prefix === 'arf') return 'ARF';
   if (prefix === 'abusesuspend') return 'ABUSE';

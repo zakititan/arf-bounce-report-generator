@@ -28,6 +28,7 @@ import { describeReason, getCached, setCache } from '../scripts/api.js';
 import { parseAgeToDays } from '../scripts/ui.js';
 import {
   buildUnsuspendAccounts,
+  buildPasswordCheckAccounts,
   parseJiraSummaryAccounts,
   cleanSheetReason,
   getSheetReportType,
@@ -628,6 +629,32 @@ describe('buildUnsuspendAccounts', () => {
   it('rejects malformed main or comma-separated accounts', () => {
     assert.equal(buildUnsuspendAccounts('not an account', 'bounce', 'No', ''), null);
     assert.equal(buildUnsuspendAccounts('main@example.com', 'bounce', 'Yes', 'bad account'), null);
+  });
+});
+
+describe('buildPasswordCheckAccounts', () => {
+  it('includes the main mailbox and additional blocked mailboxes, deduped', () => {
+    assert.deepEqual(
+      buildPasswordCheckAccounts('main@example.com', 'Yes', 'other@example.com, main@example.com, other@example.com, third@example.com'),
+      ['main@example.com', 'other@example.com', 'third@example.com'],
+    );
+  });
+
+  it('checks only the main mailbox when no other blocked email is flagged', () => {
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', 'No', 'other@example.com'), ['main@example.com']);
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', '', ''), ['main@example.com']);
+  });
+
+  it('skips bare domains — the Partner Panel check needs a mailbox', () => {
+    assert.deepEqual(buildPasswordCheckAccounts('example.com', 'No', ''), []);
+    assert.deepEqual(
+      buildPasswordCheckAccounts('main@example.com', 'Yes', 'other.example.org, other@example.com'),
+      ['main@example.com', 'other@example.com'],
+    );
+  });
+
+  it('degrades to the main mailbox when the blocked detail is malformed', () => {
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', 'Yes', 'bad account'), ['main@example.com']);
   });
 });
 

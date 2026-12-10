@@ -122,4 +122,52 @@ describe('rename seams in scripts/report-actions.js', () => {
     assert.match(REPORT_ACTIONS, /!line\.startsWith\('#Abuse Suspension'\)/);
     assert.match(REPORT_ACTIONS, /!line\.startsWith\('#SMTP Suspension'\)/);
   });
+
+  it('exports a pure password-check account builder', () => {
+    assert.match(REPORT_ACTIONS, /export function buildPasswordCheckAccounts\(/);
+  });
+});
+
+describe('Abuse Suspension auto password check', () => {
+  it('has a per-mailbox results container in the partner results panel', () => {
+    const panel = sliceBetween(INDEX_HTML, 'id="panel-abuse-suspension"', '<!-- DIRECT UNSUSPEND PANEL');
+    assert.match(panel, /id="abusesuspend-partner-results"/);
+    assert.match(panel, /id="abusesuspend-pwd-check-rows"/);
+  });
+
+  it('queues checks sequentially with dedupe and a watchdog', () => {
+    assert.match(APP_JS, /function queuePasswordChecks\(force\)/);
+    assert.match(APP_JS, /function pumpPasswordCheckQueue\(\)/);
+    assert.match(APP_JS, /if \(_pwdCheckInFlight \|\| !_pwdCheckQueue\.length\) return;/);
+    assert.match(APP_JS, /PWD_CHECK_TIMEOUT_MS = 65000/);
+    assert.match(APP_JS, /buildPasswordCheckAccounts\(/);
+    assert.match(APP_JS, /if \(force\) checkPasswordChange\('abusesuspend'\);/);
+  });
+
+  it('triggers from domain lookup, generate, and the manual button', () => {
+    const lookup = sliceBetween(APP_JS, 'async function _doLookup(prefix)', 'async function checkWebsite(prefix, domain)');
+    assert.match(lookup, /prefix === 'abusesuspend'\) queuePasswordChecks\(\)/);
+    const generate = sliceBetween(APP_JS, 'function generateAbuseSuspend()', 'function clearAbuseSuspend(opts)');
+    assert.match(generate, /queuePasswordChecks\(\)/);
+    assert.match(APP_JS, /panel === 'abusesuspend' \? queuePasswordChecks\(true\) : checkPasswordChange\(panel\)/);
+  });
+
+  it('advances the queue after each result (listener + watchdog paths)', () => {
+    assert.match(APP_JS, /function advancePasswordCheckQueue\(\)/);
+    assert.ok((APP_JS.match(/advancePasswordCheckQueue\(\)/g) || []).length >= 3);
+  });
+
+  it('applies dropdown/assurance only for the main account and renders per-mailbox rows', () => {
+    const setResult = sliceBetween(APP_JS, 'function setPartnerPanelResult(result)', '// ── Extension Modal');
+    assert.match(setResult, /const isMain =/);
+    assert.match(setResult, /if \(isMain && select\)/);
+    assert.match(setResult, /renderPasswordCheckRow\(/);
+    assert.match(APP_JS, /function renderPasswordCheckRow\(account, result\)/);
+  });
+
+  it('resets queue and rows on Clear', () => {
+    const clear = sliceBetween(APP_JS, 'function clearAbuseSuspend(opts)', 'function setBtnPending(btn, label');
+    assert.match(clear, /_pwdCheckQueue = \[\]/);
+    assert.match(clear, /abusesuspend-pwd-check-rows/);
+  });
 });
