@@ -22,6 +22,7 @@ import {
   validateAccountIdentifier,
   parseAccountList,
   resolveDirectUnsuspendReason,
+  classifyPasswordCheckPill,
   validateExtensionResult,
 } from '../scripts/pure.js';
 import { describeReason, getCached, setCache } from '../scripts/api.js';
@@ -707,6 +708,20 @@ describe('resolveDirectUnsuspendReason', () => {
     assert.equal(resolveDirectUnsuspendReason('', ''), '');
     assert.equal(resolveDirectUnsuspendReason('   ', ''), '');
     assert.equal(resolveDirectUnsuspendReason(null, ''), '');
+  });
+});
+
+describe('classifyPasswordCheckPill', () => {
+  it('maps successful results to changed / not-changed', () => {
+    assert.equal(classifyPasswordCheckPill({ success: true, passwordChanged: true }), 'changed');
+    assert.equal(classifyPasswordCheckPill({ success: true, passwordChanged: false }), 'not-changed');
+  });
+
+  it('maps failures and missing results to failed', () => {
+    assert.equal(classifyPasswordCheckPill({ success: false, error: 'boom' }), 'failed');
+    assert.equal(classifyPasswordCheckPill(null), 'failed');
+    assert.equal(classifyPasswordCheckPill(undefined), 'failed');
+    assert.equal(classifyPasswordCheckPill({}), 'failed');
   });
 });
 

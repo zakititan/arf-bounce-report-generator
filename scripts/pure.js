@@ -72,6 +72,12 @@ export function resolveDirectUnsuspendReason(customReason, jiraLink) {
   return custom || jiraLink;
 }
 
+// Partner Panel password-check result → per-account pill state.
+export function classifyPasswordCheckPill(result) {
+  if (!result || !result.success) return 'failed';
+  return result.passwordChanged ? 'changed' : 'not-changed';
+}
+
 export function parseCsvRow(row) {
   const cols = [];
   let cur = '', inQuotes = false;

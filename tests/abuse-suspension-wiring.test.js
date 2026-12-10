@@ -129,10 +129,11 @@ describe('rename seams in scripts/report-actions.js', () => {
 });
 
 describe('Abuse Suspension auto password check', () => {
-  it('has a per-mailbox results container in the partner results panel', () => {
+  it('has a per-mailbox pill container in the partner results panel', () => {
     const panel = sliceBetween(INDEX_HTML, 'id="panel-abuse-suspension"', '<!-- DIRECT UNSUSPEND PANEL');
     assert.match(panel, /id="abusesuspend-partner-results"/);
-    assert.match(panel, /id="abusesuspend-pwd-check-rows"/);
+    assert.match(panel, /id="abusesuspend-pwd-check-pills" class="verdict-list"/);
+    assert.doesNotMatch(panel, /abusesuspend-pwd-check-rows/);
   });
 
   it('queues checks sequentially with dedupe and a watchdog', () => {
@@ -157,17 +158,46 @@ describe('Abuse Suspension auto password check', () => {
     assert.ok((APP_JS.match(/advancePasswordCheckQueue\(\)/g) || []).length >= 3);
   });
 
-  it('applies dropdown/assurance only for the main account and renders per-mailbox rows', () => {
+  it('applies dropdown/assurance only for the main account and updates its pill', () => {
     const setResult = sliceBetween(APP_JS, 'function setPartnerPanelResult(result)', '// ── Extension Modal');
     assert.match(setResult, /const isMain =/);
     assert.match(setResult, /if \(isMain && select\)/);
-    assert.match(setResult, /renderPasswordCheckRow\(/);
-    assert.match(APP_JS, /function renderPasswordCheckRow\(account, result\)/);
+    assert.match(setResult, /updatePasswordCheckPill\(/);
+    assert.match(APP_JS, /function updatePasswordCheckPill\(account, result\)/);
+    assert.match(APP_JS, /function renderPasswordCheckPills\(\)/);
+    assert.match(APP_JS, /classifyPasswordCheckPill\(result\)/);
+    assert.doesNotMatch(APP_JS, /function renderPasswordCheckRow\(/);
   });
 
-  it('resets queue and rows on Clear', () => {
+  it('shows pending pills as soon as checks are queued', () => {
+    const queue = sliceBetween(APP_JS, 'function queuePasswordChecks(force)', 'function pumpPasswordCheckQueue()');
+    assert.match(queue, /state: 'pending'/);
+    assert.match(queue, /renderPasswordCheckPills\(\)/);
+    assert.match(queue, /abusesuspend-partner-results/);
+    assert.match(queue, /style\.display = 'flex'/);
+  });
+
+  it('renders verdict-style pills for every mailbox state', () => {
+    const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills()', '// ── Extension Modal');
+    assert.match(render, /'verdict (confirmed|failed|unknown|pending)'/);
+    assert.match(render, /\\u2713/);
+    assert.match(render, /\\u2717/);
+    assert.match(render, /'\? '/);
+    assert.match(render, /\\u2026/);
+    assert.match(render, /Password changed/);
+    assert.match(render, /Password not changed/);
+    assert.match(render, /Check failed/);
+    assert.match(render, /Checking password change/);
+  });
+
+  it('resets queue, pill state, and pills on Clear', () => {
     const clear = sliceBetween(APP_JS, 'function clearAbuseSuspend(opts)', 'function setBtnPending(btn, label');
     assert.match(clear, /_pwdCheckQueue = \[\]/);
-    assert.match(clear, /abusesuspend-pwd-check-rows/);
+    assert.match(clear, /_pwdCheckPills = \{\}/);
+    assert.match(clear, /abusesuspend-pwd-check-pills/);
+  });
+
+  it('drops the old text-row CSS', () => {
+    assert.doesNotMatch(MAIN_CSS, /#abusesuspend-pwd-check-rows/);
   });
 });

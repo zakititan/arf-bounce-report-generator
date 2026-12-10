@@ -15,7 +15,7 @@
 
 import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
          fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck, fetchMailRecords } from './api.js';
-import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
+import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
 import { buildUnsuspendAccounts, buildPasswordCheckAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
   showToast, showToastLink, initThemeToggle,
@@ -229,6 +229,7 @@ let _activePartnerRequestId = null;
 let _pwdCheckQueue = [];
 let _pwdCheckInFlight = null;
 let _pwdCheckKey = '';
+let _pwdCheckPills = {};
 let _pwdCheckTimer = null;
 const PWD_CHECK_TIMEOUT_MS = 65000;
 // Assigned during init; lets top-level code (e.g. Clear) cancel an in-flight
@@ -2163,8 +2164,9 @@ function clearAbuseSuspend(opts) {
       _pwdCheckKey = '';
       clearTimeout(_pwdCheckTimer);
       _activePartnerRequestId = null;
-      const pwdRows = document.getElementById('abusesuspend-pwd-check-rows');
-      if (pwdRows) pwdRows.innerHTML = '';
+      _pwdCheckPills = {};
+      const pwdPills = document.getElementById('abusesuspend-pwd-check-pills');
+      if (pwdPills) pwdPills.innerHTML = '';
       resetPasswordCheckButton('abusesuspend');
       const results = document.getElementById('abusesuspend-partner-results');
       if (results) results.style.display = 'none';
@@ -2773,9 +2775,14 @@ function queuePasswordChecks(force) {
   const key = accounts.join(',').toLowerCase();
   if (!force && key === _pwdCheckKey) return;
   _pwdCheckKey = key;
+  _pwdCheckPills = {};
   accounts.forEach(account => {
+    _pwdCheckPills[account] = { state: 'pending' };
     if (account !== _pwdCheckInFlight && !_pwdCheckQueue.includes(account)) _pwdCheckQueue.push(account);
   });
+  const resultsPanel = document.getElementById('abusesuspend-partner-results');
+  if (resultsPanel) resultsPanel.style.display = 'flex';
+  renderPasswordCheckPills();
   pumpPasswordCheckQueue();
 }
 
@@ -2849,7 +2856,7 @@ function setPartnerPanelResult(result) {
   resetPasswordCheckButton(prefix);
 
   if (!result.success) {
-    if (queuedAccount) renderPasswordCheckRow(queuedAccount, result);
+    if (queuedAccount) updatePasswordCheckPill(queuedAccount, result);
     if (isMain) showToast('Partner Panel check failed: ' + (result.error || 'Unknown error'), 'error');
     return;
   }
@@ -2882,7 +2889,7 @@ function setPartnerPanelResult(result) {
   }
 
   if (queuedAccount) {
-    renderPasswordCheckRow(resultAccount || queuedAccount, result);
+    updatePasswordCheckPill(resultAccount || queuedAccount, result);
     if (resultsPanel) resultsPanel.style.display = 'flex';
   }
 
@@ -2894,29 +2901,42 @@ function setPartnerPanelResult(result) {
   }
 }
 
-function renderPasswordCheckRow(account, result) {
-  const wrap = document.getElementById('abusesuspend-pwd-check-rows');
-  if (!wrap || !account) return;
-  Array.from(wrap.children).forEach(el => {
-    if (el.dataset.account === account) el.remove();
+function updatePasswordCheckPill(account, result) {
+  if (!account) return;
+  _pwdCheckPills[account] = {
+    state: classifyPasswordCheckPill(result),
+    resetDate: result && result.lastPasswordResetDate ? result.lastPasswordResetDate : '',
+    error: result && result.error ? result.error : '',
+  };
+  renderPasswordCheckPills();
+}
+
+function renderPasswordCheckPills() {
+  const wrap = document.getElementById('abusesuspend-pwd-check-pills');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  Object.keys(_pwdCheckPills).forEach(account => {
+    const pill = _pwdCheckPills[account];
+    const chip = document.createElement('span');
+    if (pill.state === 'changed') {
+      chip.className = 'verdict confirmed';
+      chip.textContent = '\u2713 ' + account;
+      chip.title = 'Password changed' + (pill.resetDate ? ' (reset ' + pill.resetDate + ')' : '');
+    } else if (pill.state === 'not-changed') {
+      chip.className = 'verdict failed';
+      chip.textContent = '\u2717 ' + account;
+      chip.title = 'Password not changed after suspension';
+    } else if (pill.state === 'failed') {
+      chip.className = 'verdict unknown';
+      chip.textContent = '? ' + account;
+      chip.title = 'Check failed' + (pill.error ? ' \u2014 ' + pill.error : '');
+    } else {
+      chip.className = 'verdict pending';
+      chip.textContent = '\u2026 ' + account;
+      chip.title = 'Checking password change\u2026';
+    }
+    wrap.appendChild(chip);
   });
-  const row = document.createElement('div');
-  row.className = 'partner-result-row';
-  row.dataset.account = account;
-  const labelEl = document.createElement('span');
-  labelEl.className = 'partner-result-label';
-  labelEl.textContent = account;
-  const valueEl = document.createElement('span');
-  valueEl.className = 'partner-result-value';
-  valueEl.textContent = !result.success
-    ? 'Check failed'
-    : result.passwordChanged
-      ? 'Changed' + (result.lastPasswordResetDate ? ' (reset ' + result.lastPasswordResetDate + ')' : '')
-      : 'Not changed';
-  row.appendChild(labelEl);
-  row.appendChild(valueEl);
-  wrap.appendChild(row);
-  setValueFade(valueEl);
 }
 
 // ── Extension Modal ───────────────────────────────────────
