@@ -198,19 +198,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.source !== window || !isAllowedWebAppOrigin(e.origin) ||
         !validateExtensionResult(e.data) ||
         (e.data.type !== 'PARTNER_PANEL_RESULT' && e.data.type !== 'REPORT_GENERATOR_ERROR')) return;
-    // ERROR replies without an in-flight lookup are stale or another tab's — ignore.
-    if (e.data.type === 'REPORT_GENERATOR_ERROR' && _activePartnerRequestId == null) return;
-    if (!matchesRequest(_activePartnerRequestId, e.data.requestId)) return;
+    // Results route by pending requestId; unknown/stale replies are ignored.
+    const entry = consumePendingRequest(_pendingPartnerRequests, e.data.requestId);
+    if (!entry) return;
     if (e.data && e.data.type === 'REPORT_GENERATOR_ERROR') {
-      setPartnerPanelResult({ success: false, error: describeExtensionError(e.data.code) });
-      _activePartnerRequestId = null;
-      advancePasswordCheckQueue();
+      handlePartnerPanelResult(entry, { success: false, error: describeExtensionError(e.data.code) });
       return;
     }
     if (e.data && e.data.type === 'PARTNER_PANEL_RESULT') {
-      setPartnerPanelResult(e.data.data);
-      _activePartnerRequestId = null;
-      advancePasswordCheckQueue();
+      handlePartnerPanelResult(entry, e.data.data);
     }
   });
 
@@ -219,18 +215,16 @@ document.addEventListener('DOMContentLoaded', () => {
 // Each extension request owns its panel, report, and button state. Responses
 // can therefore arrive in any order without stealing another request's UI.
 const _pendingJiraRequests = new Map();
+const _pendingPartnerRequests = new Map();
 const _jiraRequestByReport = {};
 const _reportContextIds = {};
 let _lastUnsuspendPanel = null;
 let _activeUnsuspendRequestId = null;
-let _activePartnerRequestId = null;
-// Abuse Suspension auto password checks run one at a time (single-slot result
-// routing); _pwdCheckKey dedupes auto triggers for an unchanged account set.
-let _pwdCheckQueue = [];
-let _pwdCheckInFlight = null;
+// Abuse Suspension password checks run in parallel, one pending entry per
+// mailbox; _pwdCheckKey dedupes auto triggers for an unchanged account set.
 let _pwdCheckKey = '';
 let _pwdCheckPills = {};
-let _pwdCheckTimer = null;
+let _pwdCheckScheduleTimer = null;
 const PWD_CHECK_TIMEOUT_MS = 65000;
 // Assigned during init; lets top-level code (e.g. Clear) cancel an in-flight
 // unsuspension tracking session for a panel.
@@ -1741,6 +1735,18 @@ function toggleOtherBlockedField(val, prefix = 'bounce') {
   if (val === 'Yes') wrap.classList.add('visible');
   else { wrap.classList.remove('visible'); document.getElementById(prefix + '-other-blocked-detail').value = ''; }
 }
+
+// Filling the other-blocked detail auto-runs password checks for the newly
+// listed mailboxes (debounced so typing doesn't open Partner Panel tabs per
+// keystroke; draft restore dispatches only 'change', so reloads stay quiet).
+(function initAbuseOtherBlockedPasswordCheck() {
+  const el = document.getElementById('abusesuspend-other-blocked-detail');
+  if (!el) return;
+  el.addEventListener('input', () => {
+    clearTimeout(_pwdCheckScheduleTimer);
+    _pwdCheckScheduleTimer = setTimeout(() => queuePasswordChecks(), 600);
+  });
+})();
 function toggleAssurance(btn, prefix) {
   btn.classList.toggle('active');
   btn.setAttribute('aria-pressed', btn.classList.contains('active'));
@@ -2159,11 +2165,10 @@ function clearAbuseSuspend(opts) {
     ['abusesuspend-account', 'abusesuspend-zd-link', 'abusesuspend-domain-input', 'abusesuspend-pwd-changed', 'abusesuspend-other-blocked', 'abusesuspend-other-blocked-detail'],
     [],
     { clearScreenshots: true, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
-      _pwdCheckQueue = [];
-      _pwdCheckInFlight = null;
+      _pendingPartnerRequests.forEach(entry => clearTimeout(entry.timer));
+      _pendingPartnerRequests.clear();
+      clearTimeout(_pwdCheckScheduleTimer);
       _pwdCheckKey = '';
-      clearTimeout(_pwdCheckTimer);
-      _activePartnerRequestId = null;
       _pwdCheckPills = {};
       const pwdPills = document.getElementById('abusesuspend-pwd-check-pills');
       if (pwdPills) pwdPills.innerHTML = '';
@@ -2778,33 +2783,23 @@ function queuePasswordChecks(force) {
   _pwdCheckPills = {};
   accounts.forEach(account => {
     _pwdCheckPills[account] = { state: 'pending' };
-    if (account !== _pwdCheckInFlight && !_pwdCheckQueue.includes(account)) _pwdCheckQueue.push(account);
+    if (!isPasswordCheckPending(account)) checkPasswordChange('abusesuspend', account, true);
   });
   const resultsPanel = document.getElementById('abusesuspend-partner-results');
   if (resultsPanel) resultsPanel.style.display = 'flex';
   renderPasswordCheckPills();
-  pumpPasswordCheckQueue();
 }
 
-function pumpPasswordCheckQueue() {
-  if (_pwdCheckInFlight || !_pwdCheckQueue.length) return;
-  const account = _pwdCheckQueue.shift();
-  _pwdCheckInFlight = account;
-  clearTimeout(_pwdCheckTimer);
-  _pwdCheckTimer = setTimeout(() => {
-    if (_pwdCheckInFlight !== account) return;
-    setPartnerPanelResult({ success: false, error: 'Partner Panel check timed out', account });
-    _activePartnerRequestId = null;
-    advancePasswordCheckQueue();
-  }, PWD_CHECK_TIMEOUT_MS);
-  checkPasswordChange('abusesuspend', account);
+function isPasswordCheckPending(account) {
+  return Array.from(_pendingPartnerRequests.values()).some(entry => entry.account === account);
 }
 
-function advancePasswordCheckQueue() {
-  clearTimeout(_pwdCheckTimer);
-  _pwdCheckTimer = null;
-  _pwdCheckInFlight = null;
-  pumpPasswordCheckQueue();
+function handlePartnerPanelResult(entry, result) {
+  if (entry.timer) {
+    clearTimeout(entry.timer);
+    entry.timer = null;
+  }
+  setPartnerPanelResult(entry.prefix, entry.account, result, entry.queued);
 }
 
 function resetPasswordCheckButton(prefix) {
@@ -2814,7 +2809,7 @@ function resetPasswordCheckButton(prefix) {
   btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Auto-check';
 }
 
-function checkPasswordChange(prefix, accountOverride) {
+function checkPasswordChange(prefix, accountOverride, queued) {
   const account = accountOverride || document.getElementById(prefix + '-account')?.value.trim() || '';
   if (!account) {
     showToast('Please enter an account first.', 'warning');
@@ -2823,13 +2818,17 @@ function checkPasswordChange(prefix, accountOverride) {
 
   const btn = document.querySelector('[data-action="check-password"][data-panel="' + prefix + '"]');
   const requestId = createUnsuspendRequestId();
-  _activePartnerRequestId = requestId;
+  registerPendingRequest(_pendingPartnerRequests, requestId, { prefix, account, queued: !!queued });
+  const stored = _pendingPartnerRequests.get(requestId);
+  stored.timer = setTimeout(() => {
+    const timedOut = consumePendingRequest(_pendingPartnerRequests, requestId);
+    if (!timedOut) return;
+    handlePartnerPanelResult(timedOut, { success: false, error: 'Partner Panel check timed out', account });
+  }, PWD_CHECK_TIMEOUT_MS);
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.8s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Checking…';
   }
-
-  window.__partnerPanelPrefix = prefix;
 
   window.postMessage({
     type: 'REPORT_GENERATOR_PARTNER_PANEL_LOOKUP',
@@ -2837,23 +2836,23 @@ function checkPasswordChange(prefix, accountOverride) {
     requestId: requestId,
   }, '*');
 
-  showToast('Opening Partner Panel to check password change…', 'info');
+  if (!queued) showToast('Opening Partner Panel to check password change…', 'info');
 }
 
-function setPartnerPanelResult(result) {
-  const prefix = window.__partnerPanelPrefix || 'ipspike';
+function setPartnerPanelResult(prefix, account, result, queued) {
   const select = document.getElementById(prefix + '-pwd-changed');
   const resultsPanel = document.getElementById(prefix + '-partner-results');
   const suspDateEl = document.getElementById(prefix + '-suspension-date');
   const pwdDateEl = document.getElementById(prefix + '-pwd-changed-date');
   // Queued Abuse Suspension checks report per mailbox; only the main
   // account's result may touch the dropdown, dates, assurance, and toasts.
-  const queuedAccount = prefix === 'abusesuspend' ? _pwdCheckInFlight : null;
+  const queuedAccount = queued ? account : null;
   const resultAccount = (result && result.account) || queuedAccount || '';
   const mainAccount = document.getElementById(prefix + '-account')?.value.trim() || '';
   const isMain = !queuedAccount || !resultAccount || resultAccount.toLowerCase() === mainAccount.toLowerCase();
 
-  resetPasswordCheckButton(prefix);
+  const stillPending = Array.from(_pendingPartnerRequests.values()).some(entry => entry.prefix === prefix);
+  if (!stillPending) resetPasswordCheckButton(prefix);
 
   if (!result.success) {
     if (queuedAccount) updatePasswordCheckPill(queuedAccount, result);
