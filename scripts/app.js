@@ -15,8 +15,8 @@
 
 import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
          fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck, fetchMailRecords } from './api.js';
-import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
-import { buildUnsuspendAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
+import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
+import { buildUnsuspendAccounts, buildPasswordCheckAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
   showToast, showToastLink, initThemeToggle,
   clearFieldErrors, showValidationErrors,
@@ -45,7 +45,7 @@ const _btnTimers = new WeakMap();
 // pastes can't all observe a stale length and blow past MAX_SCREENSHOTS.
 const _screenshotInFlight = {};
 // prefix (used in element ids/state) → tab data-tab / panel id suffix
-const TAB_DATA_TAB = { arf: 'arf', bounce: 'bounce', ipspike: 'ip-spike', smtpsuspend: 'smtp-suspension', direct: 'direct', domaincheck: 'domain-check' };
+const TAB_DATA_TAB = { arf: 'arf', bounce: 'bounce', ipspike: 'ip-spike', abusesuspend: 'abuse-suspension', direct: 'direct', domaincheck: 'domain-check' };
 // Fields counted by updateReqCounter (required-field chips)
 const REQ_SELECTOR = '[aria-required="true"]';
 
@@ -74,7 +74,7 @@ const state = {
     lookupInFlight: false,
     region: 'na',
   },
-  smtpsuspend: {
+  abusesuspend: {
     whois: null,
     lookupInFlight: false,
     region: 'na',
@@ -175,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initPasteSupport();
   initDraftPersistence();
   initTextareaAutosize();
-  ['arf', 'bounce', 'smtpsuspend'].forEach(updateReqCounter);
+  ['arf', 'bounce', 'abusesuspend'].forEach(updateReqCounter);
 
   // Topbar scroll shadow
   const topbar = document.querySelector('.topbar');
@@ -188,7 +188,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderPreviews('arf', 'screenshots');
   renderPreviews('arf', 'assuranceScreenshots');
   renderPreviews('bounce', 'assuranceScreenshots');
-  renderPreviews('smtpsuspend', 'screenshots');
+  renderPreviews('abusesuspend', 'screenshots');
   fetch('/api/sheet-config').then(r => r.json()).then(d => {
     if (d.sheetId) sheetConfig.sheetId = d.sheetId;
     if (d.appsScriptUrl) sheetConfig.appsScriptUrl = d.appsScriptUrl;
@@ -198,17 +198,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.source !== window || !isAllowedWebAppOrigin(e.origin) ||
         !validateExtensionResult(e.data) ||
         (e.data.type !== 'PARTNER_PANEL_RESULT' && e.data.type !== 'REPORT_GENERATOR_ERROR')) return;
-    // ERROR replies without an in-flight lookup are stale or another tab's — ignore.
-    if (e.data.type === 'REPORT_GENERATOR_ERROR' && _activePartnerRequestId == null) return;
-    if (!matchesRequest(_activePartnerRequestId, e.data.requestId)) return;
+    // Results route by pending requestId; unknown/stale replies are ignored.
+    const entry = consumePendingRequest(_pendingPartnerRequests, e.data.requestId);
+    if (!entry) return;
     if (e.data && e.data.type === 'REPORT_GENERATOR_ERROR') {
-      setPartnerPanelResult({ success: false, error: describeExtensionError(e.data.code) });
-      _activePartnerRequestId = null;
+      handlePartnerPanelResult(entry, { success: false, error: describeExtensionError(e.data.code) });
       return;
     }
     if (e.data && e.data.type === 'PARTNER_PANEL_RESULT') {
-      setPartnerPanelResult(e.data.data);
-      _activePartnerRequestId = null;
+      handlePartnerPanelResult(entry, e.data.data);
     }
   });
 
@@ -217,11 +215,17 @@ document.addEventListener('DOMContentLoaded', () => {
 // Each extension request owns its panel, report, and button state. Responses
 // can therefore arrive in any order without stealing another request's UI.
 const _pendingJiraRequests = new Map();
+const _pendingPartnerRequests = new Map();
 const _jiraRequestByReport = {};
 const _reportContextIds = {};
 let _lastUnsuspendPanel = null;
 let _activeUnsuspendRequestId = null;
-let _activePartnerRequestId = null;
+// Password checks run in parallel, one pending entry per mailbox;
+// _pwdCheckKeys dedupes auto triggers per panel for an unchanged account set.
+const _pwdCheckKeys = {};
+let _pwdCheckPills = {};
+let _pwdCheckScheduleTimer = null;
+const PWD_CHECK_TIMEOUT_MS = 65000;
 // Assigned during init; lets top-level code (e.g. Clear) cancel an in-flight
 // unsuspension tracking session for a panel.
 let _cancelUnsuspendTracking = null;
@@ -541,12 +545,12 @@ async function recheckStatus(prefix) {
 
 // ── Clear all panels at once (single confirm, reuses each panel's clear path)
 function clearAllPanels() {
-  if (!confirm('Clear ALL panels (ARF, Bounce, IP Spike, SMTP Suspension, Direct Unsuspend, Domain Check)? All form data, screenshots, reports, and results will be erased. This cannot be undone.')) return;
+  if (!confirm('Clear ALL panels (ARF, Bounce, IP Spike, Abuse Suspension, Direct Unsuspend, Domain Check)? All form data, screenshots, reports, and results will be erased. This cannot be undone.')) return;
   const skip = { skipConfirm: true };
   clearARF(skip);
   clearBounce(skip);
   clearIPspike(skip);
-  clearSMTPSuspend(skip);
+  clearAbuseSuspend(skip);
   clearDirect(skip);
   clearDomainCheck(skip);
   showToast('All panels cleared.', 'info');
@@ -560,7 +564,7 @@ function initKeyboardShortcuts() {
     if (!lastActivePanel) return; // no panel active yet
     if (lastActivePanel === 'arf') generateARF();
     else if (lastActivePanel === 'bounce') generateBounce();
-    else if (lastActivePanel === 'smtpsuspend') generateSMTPSuspend();
+    else if (lastActivePanel === 'abusesuspend') generateAbuseSuspend();
   });
 }
 
@@ -593,7 +597,7 @@ async function detectRegion(prefix, domain) {
 }
 
 function initDomainInputs() {
-  ['arf', 'bounce', 'ipspike', 'smtpsuspend', 'direct'].forEach(prefix => {
+  ['arf', 'bounce', 'ipspike', 'abusesuspend', 'direct'].forEach(prefix => {
     const input = document.getElementById(prefix + '-domain-input');
     if (!input) return;
     input.addEventListener('paste', (e) => {
@@ -623,7 +627,7 @@ function initDomainInputs() {
 }
 
 // Account field → auto-fill domain input + trigger lookup
-['arf', 'bounce', 'ipspike', 'smtpsuspend'].forEach(prefix => {
+['arf', 'bounce', 'ipspike', 'abusesuspend'].forEach(prefix => {
   const accountInput = document.getElementById(prefix + '-account');
   if (!accountInput) return;
 
@@ -880,7 +884,7 @@ function initEventDelegation() {
     if (panel.id === 'panel-arf') lastActivePanel = 'arf';
     else if (panel.id === 'panel-bounce') lastActivePanel = 'bounce';
     else if (panel.id === 'panel-ip-spike') lastActivePanel = 'ipspike';
-    else if (panel.id === 'panel-smtp-suspension') lastActivePanel = 'smtpsuspend';
+    else if (panel.id === 'panel-abuse-suspension') lastActivePanel = 'abusesuspend';
     else if (panel.id === 'panel-direct') lastActivePanel = 'direct';
   });
 
@@ -894,13 +898,13 @@ function initEventDelegation() {
       case 'generate':
         if (panel === 'arf') generateARF();
         else if (panel === 'bounce') generateBounce();
-        else if (panel === 'smtpsuspend') generateSMTPSuspend();
+        else if (panel === 'abusesuspend') generateAbuseSuspend();
         break;
       case 'clear':
         if (panel === 'arf') clearARF();
         else if (panel === 'bounce') clearBounce();
         else if (panel === 'ipspike') clearIPspike();
-        else if (panel === 'smtpsuspend') clearSMTPSuspend();
+        else if (panel === 'abusesuspend') clearAbuseSuspend();
         else if (panel === 'direct') clearDirect();
         else if (panel === 'domain-check') clearDomainCheck();
         break;
@@ -945,7 +949,7 @@ function initEventDelegation() {
         toggleResultCard(target.closest('.result-card').id.replace('-domain-result', ''));
         break;
       case 'check-password':
-        checkPasswordChange(panel);
+        (panel === 'abusesuspend' || panel === 'ipspike') ? queuePasswordChecks(panel, true) : checkPasswordChange(panel);
         break;
       case 'remove-screenshot': {
         const idx = parseInt(target.getAttribute('data-index'), 10);
@@ -960,7 +964,7 @@ function initEventDelegation() {
     if (!target) return;
     const action = target.getAttribute('data-action');
     if (action === 'toggle-other-blocked') {
-      toggleOtherBlockedField(target.value);
+      toggleOtherBlockedField(target.value, target.getAttribute('data-panel') || 'bounce');
     }
   });
 
@@ -973,7 +977,7 @@ function initEventDelegation() {
 
 // ── Live validation-error clearing ────────────────────────────────────
 function initLiveErrorClear() {
-  ['arf', 'bounce', 'ipspike', 'smtpsuspend', 'direct'].forEach(prefix => {
+  ['arf', 'bounce', 'ipspike', 'abusesuspend', 'direct'].forEach(prefix => {
     const panel = document.getElementById('panel-' + TAB_DATA_TAB[prefix]);
     if (!panel) return;
     ['input', 'change'].forEach(evt => panel.addEventListener(evt, (e) => {
@@ -1010,11 +1014,11 @@ function initDragDrop() {
     bounceAssuranceZone.addEventListener('dragleave', (e) => handleDragLeave(e, 'bounce-assurance-upload-zone'));
     bounceAssuranceZone.addEventListener('drop', (e) => handleDrop(e, 'bounce', 'assuranceScreenshots'));
   }
-  const smtpZone = document.getElementById('smtpsuspend-upload-zone');
+  const smtpZone = document.getElementById('abusesuspend-upload-zone');
   if (smtpZone) {
-    smtpZone.addEventListener('dragover', (e) => handleDragOver(e, 'smtpsuspend-upload-zone'));
-    smtpZone.addEventListener('dragleave', (e) => handleDragLeave(e, 'smtpsuspend-upload-zone'));
-    smtpZone.addEventListener('drop', (e) => handleDrop(e, 'smtpsuspend', 'screenshots'));
+    smtpZone.addEventListener('dragover', (e) => handleDragOver(e, 'abusesuspend-upload-zone'));
+    smtpZone.addEventListener('dragleave', (e) => handleDragLeave(e, 'abusesuspend-upload-zone'));
+    smtpZone.addEventListener('drop', (e) => handleDrop(e, 'abusesuspend', 'screenshots'));
   }
   const csvZone = document.getElementById('bounce-csv-zone');
   if (csvZone) {
@@ -1032,7 +1036,7 @@ function initPasteSupport() {
     { id: 'arf-upload-zone',            prefix: 'arf',   key: 'screenshots' },
     { id: 'arf-assurance-upload-zone',  prefix: 'arf',   key: 'assuranceScreenshots' },
     { id: 'bounce-assurance-upload-zone', prefix: 'bounce', key: 'assuranceScreenshots' },
-    { id: 'smtpsuspend-upload-zone', prefix: 'smtpsuspend', key: 'screenshots' },
+    { id: 'abusesuspend-upload-zone', prefix: 'abusesuspend', key: 'screenshots' },
   ];
   zones.forEach(({ id, prefix, key }) => {
     const zone = document.getElementById(id);
@@ -1065,7 +1069,7 @@ function setGenerateBtnState(prefix) {
   if (!btn) return;
   const isLocked = state[prefix].lookupInFlight;
   btn.disabled = isLocked;
-  const label = isLocked ? 'Lookup in progress…' : (prefix === 'arf' ? 'Generate ARF Report' : prefix === 'smtpsuspend' ? 'Generate SMTP Suspension Report' : 'Generate Bounce Report');
+  const label = isLocked ? 'Lookup in progress…' : (prefix === 'arf' ? 'Generate ARF Report' : prefix === 'abusesuspend' ? 'Generate Abuse Suspension Report' : 'Generate Bounce Report');
   if (isLocked) {
     btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.8s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> ' + label;
   } else {
@@ -1187,7 +1191,7 @@ async function _doLookup(prefix) {
   if (websiteEl) websiteEl.innerHTML = '<div class="skeleton skeleton-sm"></div>';
   if (dkimEl) dkimEl.innerHTML = '<div class="skeleton skeleton-sm"></div>';
   if (sourceEl) sourceEl.textContent = '—';
-  if (prefix === 'smtpsuspend') {
+  if (prefix === 'abusesuspend') {
     ['laravel', 'xmlrpc', 'wordpress'].forEach(name => {
       const el = document.getElementById(prefix + '-result-' + name);
       if (el) el.innerHTML = '<div class="skeleton skeleton-sm"></div>';
@@ -1227,12 +1231,13 @@ async function _doLookup(prefix) {
       checkWebsite(prefix, domain),
       checkDkim(prefix, domain),
       detectRegion(prefix, domain),
-      ...(prefix === 'smtpsuspend' ? [
+      ...(prefix === 'abusesuspend' ? [
         checkLaravelVuln(domain),
         checkXmlrpcVuln(domain),
         checkWordPressVuln(domain),
       ] : []),
     ]);
+    if (prefix === 'abusesuspend' || prefix === 'ipspike') queuePasswordChecks(prefix);
     btn.disabled = false;
     btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Lookup';
     state[prefix].lookupInFlight = false;
@@ -1295,11 +1300,11 @@ async function checkDkim(prefix, domain) {
 }
 
 async function checkLaravelVuln(domain) {
-  const el = document.getElementById('smtpsuspend-result-laravel');
+  const el = document.getElementById('abusesuspend-result-laravel');
   if (el) el.innerHTML = '<div class="skeleton skeleton-sm"></div>';
   try {
     const data = await fetchLaravelCheck(domain);
-    state.smtpsuspend.laravelVulnerable = data.vulnerable;
+    state.abusesuspend.laravelVulnerable = data.vulnerable;
     if (el) {
       const cls = data.vulnerable ? 'vuln-badge exposed' : 'vuln-badge safe';
       const label = data.vulnerable ? '⚠ Exposed' : '✓ Not Found';
@@ -1308,18 +1313,18 @@ async function checkLaravelVuln(domain) {
     }
     showToast('Laravel .env: ' + (data.vulnerable ? 'Exposed!' : 'Not found'));
   } catch {
-    state.smtpsuspend.laravelVulnerable = null;
+    state.abusesuspend.laravelVulnerable = null;
     if (el) el.innerHTML = '<span class="vuln-badge unknown">Check failed</span>';
     setValueFade(el);
   }
 }
 
 async function checkXmlrpcVuln(domain) {
-  const el = document.getElementById('smtpsuspend-result-xmlrpc');
+  const el = document.getElementById('abusesuspend-result-xmlrpc');
   if (el) el.innerHTML = '<div class="skeleton skeleton-sm"></div>';
   try {
     const data = await fetchXmlrpcCheck(domain);
-    state.smtpsuspend.xmlrpcVulnerable = data.vulnerable;
+    state.abusesuspend.xmlrpcVulnerable = data.vulnerable;
     if (el) {
       const cls = data.vulnerable ? 'vuln-badge exposed' : 'vuln-badge safe';
       const label = data.vulnerable ? '⚠ Accessible' : '✓ Not Found';
@@ -1328,18 +1333,18 @@ async function checkXmlrpcVuln(domain) {
     }
     showToast('XML-RPC: ' + (data.vulnerable ? 'Accessible!' : 'Not found'));
   } catch {
-    state.smtpsuspend.xmlrpcVulnerable = null;
+    state.abusesuspend.xmlrpcVulnerable = null;
     if (el) el.innerHTML = '<span class="vuln-badge unknown">Check failed</span>';
     setValueFade(el);
   }
 }
 
 async function checkWordPressVuln(domain) {
-  const el = document.getElementById('smtpsuspend-result-wordpress');
+  const el = document.getElementById('abusesuspend-result-wordpress');
   if (el) el.innerHTML = '<div class="skeleton skeleton-sm"></div>';
   try {
     const data = await fetchWordPressCheck(domain);
-    state.smtpsuspend.wordpressDetected = data.detected;
+    state.abusesuspend.wordpressDetected = data.detected;
     if (el) {
       const cls = data.detected ? 'vuln-badge exposed' : 'vuln-badge safe';
       const label = data.detected ? '⚠ Detected' : '✓ Not Found';
@@ -1348,7 +1353,7 @@ async function checkWordPressVuln(domain) {
     }
     showToast('WordPress: ' + (data.detected ? 'Detected!' : 'Not found'));
   } catch {
-    state.smtpsuspend.wordpressDetected = null;
+    state.abusesuspend.wordpressDetected = null;
     if (el) el.innerHTML = '<span class="vuln-badge unknown">Check failed</span>';
     setValueFade(el);
   }
@@ -1724,12 +1729,24 @@ function renderInlineScreenshots(outputArea, screenshots, dividerLabel) {
 }
 
 // ── Conditional fields ────────────────────────────────────────────────
-function toggleOtherBlockedField(val) {
-  const wrap = document.getElementById('bounce-other-blocked-detail-wrap');
+function toggleOtherBlockedField(val, prefix = 'bounce') {
+  const wrap = document.getElementById(prefix + '-other-blocked-detail-wrap');
   if (!wrap) return;
   if (val === 'Yes') wrap.classList.add('visible');
-  else { wrap.classList.remove('visible'); document.getElementById('bounce-other-blocked-detail').value = ''; }
+  else { wrap.classList.remove('visible'); document.getElementById(prefix + '-other-blocked-detail').value = ''; }
 }
+
+// Filling the other-blocked detail auto-runs password checks for the newly
+// listed mailboxes (debounced so typing doesn't open Partner Panel tabs per
+// keystroke; draft restore dispatches only 'change', so reloads stay quiet).
+(function initAbuseOtherBlockedPasswordCheck() {
+  const el = document.getElementById('abusesuspend-other-blocked-detail');
+  if (!el) return;
+  el.addEventListener('input', () => {
+    clearTimeout(_pwdCheckScheduleTimer);
+    _pwdCheckScheduleTimer = setTimeout(() => queuePasswordChecks(), 600);
+  });
+})();
 function toggleAssurance(btn, prefix) {
   btn.classList.toggle('active');
   btn.setAttribute('aria-pressed', btn.classList.contains('active'));
@@ -1900,7 +1917,7 @@ function generateARF() {
 
 // clearARF/clearBounce: confirm before destroying form data
 function clearPanel(prefix, fieldIds, clearFieldErrorIds, { clearScreenshots, afterClear, skipConfirm }) {
-  const label = prefix === 'arf' ? 'ARF' : prefix === 'bounce' ? 'Bounce' : prefix === 'ipspike' ? 'IP Spike' : 'SMTP Suspension';
+  const label = prefix === 'arf' ? 'ARF' : prefix === 'bounce' ? 'Bounce' : prefix === 'ipspike' ? 'IP Spike' : 'Abuse Suspension';
   if (!skipConfirm && !confirm('Clear all ' + label + ' form data? This cannot be undone.')) return;
 
   fieldIds.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
@@ -1915,13 +1932,14 @@ function clearPanel(prefix, fieldIds, clearFieldErrorIds, { clearScreenshots, af
   renderPreviews(prefix, 'assuranceScreenshots');
 
   if (prefix === 'bounce') { clearCsv(); toggleOtherBlockedField(''); }
-  if (prefix === 'smtpsuspend') {
-    state.smtpsuspend.laravelVulnerable = null;
-    state.smtpsuspend.xmlrpcVulnerable  = null;
-    state.smtpsuspend.wordpressDetected = null;
-    const laravelEl = document.getElementById('smtpsuspend-result-laravel');
-    const xmlrpcEl  = document.getElementById('smtpsuspend-result-xmlrpc');
-    const wpEl      = document.getElementById('smtpsuspend-result-wordpress');
+  if (prefix === 'abusesuspend') {
+    toggleOtherBlockedField('', 'abusesuspend');
+    state.abusesuspend.laravelVulnerable = null;
+    state.abusesuspend.xmlrpcVulnerable  = null;
+    state.abusesuspend.wordpressDetected = null;
+    const laravelEl = document.getElementById('abusesuspend-result-laravel');
+    const xmlrpcEl  = document.getElementById('abusesuspend-result-xmlrpc');
+    const wpEl      = document.getElementById('abusesuspend-result-wordpress');
     if (laravelEl) laravelEl.innerHTML = '—';
     if (xmlrpcEl)  xmlrpcEl.innerHTML  = '—';
     if (wpEl)      wpEl.innerHTML      = '—';
@@ -2050,6 +2068,8 @@ function clearIPspike(opts) {
     ['ipspike-account', 'ipspike-domain-input', 'ipspike-pwd-changed'],
     [],
     { clearScreenshots: false, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
+      cancelPasswordChecks('ipspike');
+      resetPasswordCheckButton('ipspike');
       const results = document.getElementById('ipspike-partner-results');
       if (results) results.style.display = 'none';
       const createdEl = document.getElementById('ipspike-result-created');
@@ -2068,82 +2088,99 @@ function clearIPspike(opts) {
   );
 }
 
-// ── SMTP Suspension Generate / Clear ──────────────────────────────────
-function validateSMTPSuspend() {
-  const fieldIds = ['smtpsuspend-account', 'smtpsuspend-zd-link', 'smtpsuspend-domain-input'];
+// ── Abuse Suspension Generate / Clear ──────────────────────────────────
+function validateAbuseSuspend() {
+  const fieldIds = ['abusesuspend-account', 'abusesuspend-zd-link', 'abusesuspend-domain-input', 'abusesuspend-other-blocked', 'abusesuspend-other-blocked-detail', 'abusesuspend-pwd-changed'];
   clearFieldErrors(fieldIds);
   const errors = [];
-  if (!v('smtpsuspend-account')) errors.push({ id: 'smtpsuspend-account', label: 'Account' });
-  if (!v('smtpsuspend-zd-link')) errors.push({ id: 'smtpsuspend-zd-link', label: 'Zendesk Ticket Link' });
-  const smtpDkimErr = dkimLookupError('smtpsuspend');
-  if (smtpDkimErr) errors.push(smtpDkimErr);
-  const assurances = getActiveAssurances('smtpsuspend');
+  if (!v('abusesuspend-account')) errors.push({ id: 'abusesuspend-account', label: 'Account' });
+  if (!v('abusesuspend-zd-link')) errors.push({ id: 'abusesuspend-zd-link', label: 'Zendesk Ticket Link' });
+  if (!v('abusesuspend-other-blocked')) errors.push({ id: 'abusesuspend-other-blocked', label: 'Other Blocked Email in Domain' });
+  if (v('abusesuspend-other-blocked') === 'Yes' && !v('abusesuspend-other-blocked-detail'))
+    errors.push({ id: 'abusesuspend-other-blocked-detail', label: 'Blocked Email Account(s) in Same Domain' });
+  if (v('abusesuspend-pwd-changed') !== 'Yes')
+    errors.push({ id: 'abusesuspend-pwd-changed', label: 'Password changed after suspension (must be Yes)' });
+  const abuseDkimErr = dkimLookupError('abusesuspend');
+  if (abuseDkimErr) errors.push(abuseDkimErr);
+  const assurances = getActiveAssurances('abusesuspend');
   if (assurances.length === 0)
     errors.push({ id: null, label: 'Assurances (select at least one)' });
   return errors;
 }
 
-function generateSMTPSuspend() {
+function generateAbuseSuspend() {
   try {
-    const errors = validateSMTPSuspend();
-    if (showValidationErrors('smtpsuspend', errors)) return;
-    document.getElementById('smtpsuspend-validation-banner').classList.remove('visible');
+    queuePasswordChecks();
+    const errors = validateAbuseSuspend();
+    if (showValidationErrors('abusesuspend', errors)) return;
+    document.getElementById('abusesuspend-validation-banner').classList.remove('visible');
 
-    const assurances = getActiveAssurances('smtpsuspend');
-    const whois = state.smtpsuspend.whois;
-    const hasScreenshots = state.smtpsuspend.screenshots.length > 0;
+    const assurances = getActiveAssurances('abusesuspend');
+    const whois = state.abusesuspend.whois;
+    const hasScreenshots = state.abusesuspend.screenshots.length > 0;
 
-    const laravelStatus = state.smtpsuspend.laravelVulnerable === true
+    const laravelStatus = state.abusesuspend.laravelVulnerable === true
       ? 'Vulnerable (Exposed .env)'
-      : state.smtpsuspend.laravelVulnerable === false
+      : state.abusesuspend.laravelVulnerable === false
       ? 'Not Found'
       : 'Not Checked';
 
-    const xmlrpcStatus = state.smtpsuspend.xmlrpcVulnerable === true
+    const xmlrpcStatus = state.abusesuspend.xmlrpcVulnerable === true
       ? 'Vulnerable (xmlrpc.php accessible)'
-      : state.smtpsuspend.xmlrpcVulnerable === false
+      : state.abusesuspend.xmlrpcVulnerable === false
       ? 'Not Found'
       : 'Not Checked';
 
-    const wordpressStatus = state.smtpsuspend.wordpressDetected === true
+    const wordpressStatus = state.abusesuspend.wordpressDetected === true
       ? 'Yes'
-      : state.smtpsuspend.wordpressDetected === false
+      : state.abusesuspend.wordpressDetected === false
       ? 'No'
       : 'Not Checked';
 
+    const otherBlocked = v('abusesuspend-other-blocked');
     const lines = [
+      'Other blocked email account in the same domain : ' + (otherBlocked || '-'),
+    ];
+    if (otherBlocked === 'Yes') lines.push('Blocked account(s) in same domain : ' + (v('abusesuspend-other-blocked-detail') || '-'));
+    lines.push(
       'Domain Creation Date : ' + (whois ? whois.creation_date : '-'),
       'Domain Age : ' + (whois ? whois.domain_age : '-'),
-      'DKIM: ' + dkimFromLookup('smtpsuspend'),
+      'DKIM: ' + dkimFromLookup('abusesuspend'),
       'Laravel SMTP Compromise : ' + laravelStatus,
       'XML-RPC SMTP Vulnerability : ' + xmlrpcStatus,
       'Hosted on WordPress : ' + wordpressStatus,
       'Assurances : ' + (assurances.length > 0 ? assurances.join(', ') : '-'),
-    ];
+    );
 
     const fullCopyText = lines.join('\n\n');
 
-    renderReportOutput('smtpsuspend', lines, fullCopyText, [
-      { screenshots: state.smtpsuspend.screenshots, label: '── Screenshots ──' },
+    renderReportOutput('abusesuspend', lines, fullCopyText, [
+      { screenshots: state.abusesuspend.screenshots, label: '── Screenshots ──' },
     ]);
-    showToast('SMTP Suspension report generated!');
+    showToast('Abuse Suspension report generated!');
   } catch (err) {
     showToast('Failed to generate report — please try again.');
-    console.error('generateSMTPSuspend error:', err);
+    console.error('generateAbuseSuspend error:', err);
   }
 }
 
-function clearSMTPSuspend(opts) {
-  clearPanel('smtpsuspend',
-    ['smtpsuspend-account', 'smtpsuspend-zd-link', 'smtpsuspend-domain-input', 'smtpsuspend-pwd-changed'],
+function clearAbuseSuspend(opts) {
+  clearPanel('abusesuspend',
+    ['abusesuspend-account', 'abusesuspend-zd-link', 'abusesuspend-domain-input', 'abusesuspend-pwd-changed', 'abusesuspend-other-blocked', 'abusesuspend-other-blocked-detail'],
     [],
     { clearScreenshots: true, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
-      const results = document.getElementById('smtpsuspend-partner-results');
+      cancelPasswordChecks('abusesuspend');
+      clearTimeout(_pwdCheckScheduleTimer);
+      _pwdCheckPills = {};
+      const pwdPills = document.getElementById('abusesuspend-pwd-check-pills');
+      if (pwdPills) pwdPills.innerHTML = '';
+      resetPasswordCheckButton('abusesuspend');
+      const results = document.getElementById('abusesuspend-partner-results');
       if (results) results.style.display = 'none';
-      const pwdBtn = document.querySelector('[data-value="Password changed"][data-panel="smtpsuspend"]');
+      const pwdBtn = document.querySelector('[data-value="Password changed"][data-panel="abusesuspend"]');
       if (pwdBtn) {
         pwdBtn.style.display = 'none';
-        if (pwdBtn.classList.contains('active')) toggleAssurance(pwdBtn, 'smtpsuspend');
+        if (pwdBtn.classList.contains('active')) toggleAssurance(pwdBtn, 'abusesuspend');
       }
     }}
   );
@@ -2242,8 +2279,8 @@ function restoreDraft(prefix) {
   });
 
   (data.toggles?.assurance || []).forEach(val => {
-    // SMTP "Password changed" button is auto-managed by partner-panel checks
-    if (prefix === 'smtpsuspend' && val === 'Password changed') return;
+    // Abuse Suspension "Password changed" button is auto-managed by partner-panel checks
+    if (prefix === 'abusesuspend' && val === 'Password changed') return;
     pressAssuranceBtn(panel.querySelector('.assurance-btn[data-value="' + val + '"]'), prefix);
   });
   (data.toggles?.suboptions || []).forEach(val => {
@@ -2275,7 +2312,7 @@ function updateReqCounter(prefix) {
 }
 
 function initDraftPersistence() {
-  ['arf', 'bounce', 'ipspike', 'smtpsuspend', 'direct', 'domaincheck'].forEach(prefix => {
+  ['arf', 'bounce', 'ipspike', 'abusesuspend', 'direct', 'domaincheck'].forEach(prefix => {
     const panel = document.getElementById('panel-' + TAB_DATA_TAB[prefix]);
     if (!panel) return;
     ['input', 'change', 'click'].forEach(evt => panel.addEventListener(evt, () => {
@@ -2294,7 +2331,7 @@ function resizeTextarea(el) {
   el.style.height = Math.min(el.scrollHeight, 200) + 'px';
 }
 function initTextareaAutosize() {
-  ['arf-other-text', 'bounce-other-text', 'smtpsuspend-other-text'].forEach(id => {
+  ['arf-other-text', 'bounce-other-text', 'abusesuspend-other-text'].forEach(id => {
     const el = document.getElementById(id);
     if (!el) return;
     const onResize = () => resizeTextarea(el);
@@ -2320,9 +2357,9 @@ function createTaeJira(prefix, btn) {
     return;
   }
   const zdLink = document.getElementById(prefix + '-zd-link')?.value.trim() || '';
-  const typeLabel = prefix === 'arf' ? 'ARF' : prefix === 'smtpsuspend' ? 'SMTP Compromised' : 'Bounce';
+  const typeLabel = prefix === 'arf' ? 'ARF' : prefix === 'abusesuspend' ? 'Abuse' : 'Bounce';
   const summary = encodeURIComponent(typeLabel + ' unsuspension request: ' + account);
-  const label = prefix === 'arf' ? 'ARF_unsuspension' : prefix === 'smtpsuspend' ? 'SMTP_unsuspension' : 'Bounce_unsuspension';
+  const label = prefix === 'arf' ? 'ARF_unsuspension' : prefix === 'abusesuspend' ? 'Abuse_unsuspension' : 'Bounce_unsuspension';
   const jiraUrl = 'https://jira.directi.com/secure/CreateIssueDetails!init.jspa?pid=12900&issuetype=10902&priority=10000&labels=' + label + '&summary=' + summary;
 
   // Send report data to browser extension (if installed)
@@ -2367,13 +2404,14 @@ function unsuspendAccount(prefix, btn) {
   }
 
   // Build accounts array: main account + blocked accounts (if any)
-  const otherBlocked = prefix === 'bounce' ? document.getElementById('bounce-other-blocked')?.value : undefined;
-  const blockedDetail = prefix === 'bounce' ? document.getElementById('bounce-other-blocked-detail')?.value : undefined;
+  const otherBlocked = document.getElementById(prefix + '-other-blocked')?.value;
+  const blockedDetail = document.getElementById(prefix + '-other-blocked-detail')?.value;
   const accounts = buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDetail);
   if (!accounts) {
     showToast('Please enter valid comma-separated email addresses or domains.', 'warning');
     return;
   }
+  if (prefix === 'ipspike') queuePasswordChecks('ipspike');
 
   const zdLink = document.getElementById(prefix + '-zd-link')?.value.trim() || '';
   const region = (state[prefix] || state.arf).region === 'eu' ? 'eu-central-1' : 'us-east-1';
@@ -2416,7 +2454,7 @@ function unsuspendAccount(prefix, btn) {
   beginUnsuspendTracking(accounts.length, prefix, accounts, requestId);
 }
 
-// ── Direct Unsuspend panel (no report — account + JIRA link only) ──────
+// ── Direct Unsuspend panel (no report — account + JIRA link and/or reason) ──
 function validateDirectInputs() {
   const accounts = parseAccountList(document.getElementById('direct-account')?.value.trim() || '');
   if (!accounts) {
@@ -2424,8 +2462,16 @@ function validateDirectInputs() {
     return null;
   }
   const jiraLink = document.getElementById('direct-jira-link')?.value.trim() || '';
-  if (!isSafeJiraUrl(jiraLink)) {
+  if (jiraLink && !isSafeJiraUrl(jiraLink)) {
     showToast('Please enter a valid JIRA link (https://jira.directi.com/browse/…).', 'warning');
+    return null;
+  }
+  const reason = resolveDirectUnsuspendReason(
+    document.getElementById('direct-reason')?.value || '',
+    jiraLink
+  );
+  if (!reason) {
+    showToast('Please enter a JIRA link or an unsuspension reason.', 'warning');
     return null;
   }
   const suspType = getDirectSheetReportType(document.getElementById('direct-susp-type')?.value || '');
@@ -2433,13 +2479,13 @@ function validateDirectInputs() {
     showToast('Please select a suspension type.', 'warning');
     return null;
   }
-  return { accounts, jiraLink, suspType };
+  return { accounts, jiraLink, suspType, reason };
 }
 
 function unsuspendDirect(btn) {
   const inputs = validateDirectInputs();
   if (!inputs) return;
-  const { accounts, jiraLink } = inputs;
+  const { accounts, jiraLink, reason } = inputs;
 
   const region = (state.direct || state.arf).region === 'eu' ? 'eu-central-1' : 'us-east-1';
   const requestId = createUnsuspendRequestId();
@@ -2452,7 +2498,7 @@ function unsuspendDirect(btn) {
     accounts: accounts,
     account: accounts[0],
     region: region,
-    reason: jiraLink,
+    reason: reason,
     text: '',
     html: '',
     panel: 'direct',
@@ -2503,6 +2549,11 @@ async function logDirectToSheet(btn) {
   const inputs = validateDirectInputs();
   if (!inputs) return;
   const { accounts, jiraLink, suspType } = inputs;
+
+  if (!jiraLink) {
+    showToast('Log to Sheet needs a JIRA link.', 'warning');
+    return;
+  }
 
   setBtnPending(btn, 'Fetching JIRA…', 30000);
   const fetched = await fetchJiraDescription(jiraLink);
@@ -2609,9 +2660,11 @@ function clearDirect(opts) {
   if (!(opts && opts.skipConfirm) && !confirm('Clear Direct Unsuspend form data? This cannot be undone.')) return;
   const accountEl = document.getElementById('direct-account');
   const jiraEl = document.getElementById('direct-jira-link');
+  const reasonEl = document.getElementById('direct-reason');
   const typeEl = document.getElementById('direct-susp-type');
   if (accountEl) accountEl.value = '';
   if (jiraEl) jiraEl.value = '';
+  if (reasonEl) reasonEl.value = '';
   if (typeEl) typeEl.value = '';
   // Reset the domain lookup card.
   state.direct.whois = null;
@@ -2715,8 +2768,70 @@ function logToSheet(prefix) {
   showToast('Logging to Sheet…');
 }
 
-function checkPasswordChange(prefix) {
-  const account = document.getElementById(prefix + '-account')?.value.trim() || '';
+function queuePasswordChecks(prefix = 'abusesuspend', force) {
+  const accounts = prefix === 'ipspike'
+    ? buildPasswordCheckAccounts(v('ipspike-account'), '', '')
+    : buildPasswordCheckAccounts(
+        v('abusesuspend-account'),
+        v('abusesuspend-other-blocked'),
+        v('abusesuspend-other-blocked-detail')
+      );
+  if (!accounts.length) {
+    // Auto triggers stay silent for domain-only accounts, but an explicit
+    // Auto-check click keeps its legacy behaviour (searches what was typed).
+    if (force) checkPasswordChange(prefix);
+    return;
+  }
+  const key = accounts.join(',').toLowerCase();
+  if (!force && key === _pwdCheckKeys[prefix]) return;
+  _pwdCheckKeys[prefix] = key;
+  if (prefix === 'abusesuspend') {
+    _pwdCheckPills = {};
+    accounts.forEach(account => {
+      _pwdCheckPills[account] = { state: 'pending' };
+    });
+  }
+  accounts.forEach(account => {
+    if (!isPasswordCheckPending(account)) checkPasswordChange(prefix, account, true);
+  });
+  if (prefix === 'abusesuspend') {
+    const resultsPanel = document.getElementById('abusesuspend-partner-results');
+    if (resultsPanel) resultsPanel.style.display = 'flex';
+    renderPasswordCheckPills();
+  }
+}
+
+function cancelPasswordChecks(prefix) {
+  _pendingPartnerRequests.forEach((entry, requestId) => {
+    if (entry.prefix === prefix) {
+      clearTimeout(entry.timer);
+      _pendingPartnerRequests.delete(requestId);
+    }
+  });
+  delete _pwdCheckKeys[prefix];
+}
+
+function isPasswordCheckPending(account) {
+  return Array.from(_pendingPartnerRequests.values()).some(entry => entry.account === account);
+}
+
+function handlePartnerPanelResult(entry, result) {
+  if (entry.timer) {
+    clearTimeout(entry.timer);
+    entry.timer = null;
+  }
+  setPartnerPanelResult(entry.prefix, entry.account, result, entry.queued);
+}
+
+function resetPasswordCheckButton(prefix) {
+  const btn = document.querySelector('[data-action="check-password"][data-panel="' + prefix + '"]');
+  if (!btn) return;
+  btn.disabled = false;
+  btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Auto-check';
+}
+
+function checkPasswordChange(prefix, accountOverride, queued) {
+  const account = accountOverride || document.getElementById(prefix + '-account')?.value.trim() || '';
   if (!account) {
     showToast('Please enter an account first.', 'warning');
     return;
@@ -2724,13 +2839,17 @@ function checkPasswordChange(prefix) {
 
   const btn = document.querySelector('[data-action="check-password"][data-panel="' + prefix + '"]');
   const requestId = createUnsuspendRequestId();
-  _activePartnerRequestId = requestId;
+  registerPendingRequest(_pendingPartnerRequests, requestId, { prefix, account, queued: !!queued });
+  const stored = _pendingPartnerRequests.get(requestId);
+  stored.timer = setTimeout(() => {
+    const timedOut = consumePendingRequest(_pendingPartnerRequests, requestId);
+    if (!timedOut) return;
+    handlePartnerPanelResult(timedOut, { success: false, error: 'Partner Panel check timed out', account });
+  }, PWD_CHECK_TIMEOUT_MS);
   if (btn) {
     btn.disabled = true;
     btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 0.8s linear infinite"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Checking…';
   }
-
-  window.__partnerPanelPrefix = prefix;
 
   window.postMessage({
     type: 'REPORT_GENERATOR_PARTNER_PANEL_LOOKUP',
@@ -2738,33 +2857,37 @@ function checkPasswordChange(prefix) {
     requestId: requestId,
   }, '*');
 
-  showToast('Opening Partner Panel to check password change…', 'info');
+  if (!queued) showToast('Opening Partner Panel to check password change…', 'info');
 }
 
-function setPartnerPanelResult(result) {
-  const prefix = window.__partnerPanelPrefix || 'ipspike';
+function setPartnerPanelResult(prefix, account, result, queued) {
   const select = document.getElementById(prefix + '-pwd-changed');
-  const btn = document.querySelector('[data-action="check-password"][data-panel="' + prefix + '"]');
   const resultsPanel = document.getElementById(prefix + '-partner-results');
   const suspDateEl = document.getElementById(prefix + '-suspension-date');
   const pwdDateEl = document.getElementById(prefix + '-pwd-changed-date');
+  // Queued Abuse Suspension checks report per mailbox; only the main
+  // account's result may touch the dropdown, dates, assurance, and toasts.
+  const queuedAccount = queued ? account : null;
+  const pillAccount = queued && prefix === 'abusesuspend' ? account : null;
+  const resultAccount = (result && result.account) || queuedAccount || '';
+  const mainAccount = document.getElementById(prefix + '-account')?.value.trim() || '';
+  const isMain = !queuedAccount || !resultAccount || resultAccount.toLowerCase() === mainAccount.toLowerCase();
 
-  if (btn) {
-    btn.disabled = false;
-    btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Auto-check';
-  }
+  const stillPending = Array.from(_pendingPartnerRequests.values()).some(entry => entry.prefix === prefix);
+  if (!stillPending) resetPasswordCheckButton(prefix);
 
   if (!result.success) {
-    showToast('Partner Panel check failed: ' + (result.error || 'Unknown error'), 'error');
+    if (pillAccount) updatePasswordCheckPill(pillAccount, result);
+    if (isMain) showToast('Partner Panel check failed: ' + (result.error || 'Unknown error'), 'error');
     return;
   }
 
-  if (select) {
+  if (isMain && select) {
     select.value = result.passwordChanged ? 'Yes' : 'No';
   }
 
-  if (prefix === 'smtpsuspend') {
-    const pwdBtn = document.querySelector('[data-value="Password changed"][data-panel="smtpsuspend"]');
+  if (prefix === 'abusesuspend' && isMain) {
+    const pwdBtn = document.querySelector('[data-value="Password changed"][data-panel="abusesuspend"]');
     if (pwdBtn) {
       if (result.passwordChanged) {
         pwdBtn.style.display = '';
@@ -2778,16 +2901,63 @@ function setPartnerPanelResult(result) {
 
   if (resultsPanel) {
     resultsPanel.style.display = 'flex';
-    if (suspDateEl) suspDateEl.textContent = result.suspensionDate || 'N/A';
-    if (pwdDateEl) pwdDateEl.textContent = result.lastPasswordResetDate || 'N/A';
-    setValueFade(suspDateEl);
-    setValueFade(pwdDateEl);
+    if (isMain) {
+      if (suspDateEl) suspDateEl.textContent = result.suspensionDate || 'N/A';
+      if (pwdDateEl) pwdDateEl.textContent = result.lastPasswordResetDate || 'N/A';
+      setValueFade(suspDateEl);
+      setValueFade(pwdDateEl);
+    }
   }
 
-  const msg = result.passwordChanged
-    ? 'Password WAS changed after suspension'
-    : 'Password was NOT changed after suspension';
-  showToast(msg, result.passwordChanged ? 'success' : 'warning');
+  if (pillAccount) {
+    updatePasswordCheckPill(resultAccount || pillAccount, result);
+    if (resultsPanel) resultsPanel.style.display = 'flex';
+  }
+
+  if (isMain) {
+    const msg = result.passwordChanged
+      ? 'Password WAS changed after suspension'
+      : 'Password was NOT changed after suspension';
+    showToast(msg, result.passwordChanged ? 'success' : 'warning');
+  }
+}
+
+function updatePasswordCheckPill(account, result) {
+  if (!account) return;
+  _pwdCheckPills[account] = {
+    state: classifyPasswordCheckPill(result),
+    resetDate: result && result.lastPasswordResetDate ? result.lastPasswordResetDate : '',
+    error: result && result.error ? result.error : '',
+  };
+  renderPasswordCheckPills();
+}
+
+function renderPasswordCheckPills() {
+  const wrap = document.getElementById('abusesuspend-pwd-check-pills');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  Object.keys(_pwdCheckPills).forEach(account => {
+    const pill = _pwdCheckPills[account];
+    const chip = document.createElement('span');
+    if (pill.state === 'changed') {
+      chip.className = 'verdict confirmed';
+      chip.textContent = '\u2713 ' + account;
+      chip.title = 'Password changed' + (pill.resetDate ? ' (reset ' + pill.resetDate + ')' : '');
+    } else if (pill.state === 'not-changed') {
+      chip.className = 'verdict failed';
+      chip.textContent = '\u2717 ' + account;
+      chip.title = 'Password not changed after suspension';
+    } else if (pill.state === 'failed') {
+      chip.className = 'verdict unknown';
+      chip.textContent = '? ' + account;
+      chip.title = 'Check failed' + (pill.error ? ' \u2014 ' + pill.error : '');
+    } else {
+      chip.className = 'verdict pending';
+      chip.textContent = '\u2026 ' + account;
+      chip.title = 'Checking password change\u2026';
+    }
+    wrap.appendChild(chip);
+  });
 }
 
 // ── Extension Modal ───────────────────────────────────────

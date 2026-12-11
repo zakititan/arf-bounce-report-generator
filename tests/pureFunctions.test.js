@@ -21,12 +21,15 @@ import {
   svgMarkup,
   validateAccountIdentifier,
   parseAccountList,
+  resolveDirectUnsuspendReason,
+  classifyPasswordCheckPill,
   validateExtensionResult,
 } from '../scripts/pure.js';
 import { describeReason, getCached, setCache } from '../scripts/api.js';
 import { parseAgeToDays } from '../scripts/ui.js';
 import {
   buildUnsuspendAccounts,
+  buildPasswordCheckAccounts,
   parseJiraSummaryAccounts,
   cleanSheetReason,
   getSheetReportType,
@@ -605,6 +608,18 @@ describe('buildUnsuspendAccounts', () => {
     );
   });
 
+  it('includes blocked accounts for the abusesuspend panel', () => {
+    assert.deepEqual(
+      buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'Yes', 'other@example.com, main@example.com, third@example.com'),
+      ['main@example.com', 'other@example.com', 'third@example.com'],
+    );
+    assert.deepEqual(
+      buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'No', 'other@example.com'),
+      ['main@example.com'],
+    );
+    assert.equal(buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'Yes', 'bad account'), null);
+  });
+
   it('does not add blocked accounts for non-bounce panels', () => {
     assert.deepEqual(
       buildUnsuspendAccounts('main@example.com', 'arf', 'Yes', 'other@example.com'),
@@ -618,10 +633,36 @@ describe('buildUnsuspendAccounts', () => {
   });
 });
 
+describe('buildPasswordCheckAccounts', () => {
+  it('includes the main mailbox and additional blocked mailboxes, deduped', () => {
+    assert.deepEqual(
+      buildPasswordCheckAccounts('main@example.com', 'Yes', 'other@example.com, main@example.com, other@example.com, third@example.com'),
+      ['main@example.com', 'other@example.com', 'third@example.com'],
+    );
+  });
+
+  it('checks only the main mailbox when no other blocked email is flagged', () => {
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', 'No', 'other@example.com'), ['main@example.com']);
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', '', ''), ['main@example.com']);
+  });
+
+  it('skips bare domains — the Partner Panel check needs a mailbox', () => {
+    assert.deepEqual(buildPasswordCheckAccounts('example.com', 'No', ''), []);
+    assert.deepEqual(
+      buildPasswordCheckAccounts('main@example.com', 'Yes', 'other.example.org, other@example.com'),
+      ['main@example.com', 'other@example.com'],
+    );
+  });
+
+  it('degrades to the main mailbox when the blocked detail is malformed', () => {
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', 'Yes', 'bad account'), ['main@example.com']);
+  });
+});
+
 describe('getSheetReportType', () => {
   it('maps panel prefixes to sheet report types', () => {
     assert.equal(getSheetReportType('arf'), 'ARF');
-    assert.equal(getSheetReportType('smtpsuspend'), 'SMTP');
+    assert.equal(getSheetReportType('abusesuspend'), 'ABUSE');
     assert.equal(getSheetReportType('bounce'), 'BOUNCE');
     assert.equal(getSheetReportType('direct'), 'DIRECT');
   });
@@ -640,12 +681,61 @@ describe('getDirectSheetReportType', () => {
   });
 });
 
+describe('resolveDirectUnsuspendReason', () => {
+  const jiraLink = 'https://jira.directi.com/browse/TAE-12345';
+
+  it('uses the trimmed custom reason when one is provided', () => {
+    assert.equal(resolveDirectUnsuspendReason('  Password already changed  ', jiraLink), 'Password already changed');
+    assert.equal(resolveDirectUnsuspendReason('Customer confirmed cleanup', jiraLink), 'Customer confirmed cleanup');
+  });
+
+  it('falls back to the JIRA link when the custom reason is blank', () => {
+    assert.equal(resolveDirectUnsuspendReason('', jiraLink), jiraLink);
+    assert.equal(resolveDirectUnsuspendReason('   ', jiraLink), jiraLink);
+  });
+
+  it('falls back to the JIRA link for nullish custom reasons', () => {
+    assert.equal(resolveDirectUnsuspendReason(null, jiraLink), jiraLink);
+    assert.equal(resolveDirectUnsuspendReason(undefined, jiraLink), jiraLink);
+  });
+
+  it('uses the custom reason when there is no JIRA link', () => {
+    assert.equal(resolveDirectUnsuspendReason('Customer confirmed cleanup', ''), 'Customer confirmed cleanup');
+    assert.equal(resolveDirectUnsuspendReason('  Customer confirmed  ', ''), 'Customer confirmed');
+  });
+
+  it('returns empty when both the custom reason and the JIRA link are blank', () => {
+    assert.equal(resolveDirectUnsuspendReason('', ''), '');
+    assert.equal(resolveDirectUnsuspendReason('   ', ''), '');
+    assert.equal(resolveDirectUnsuspendReason(null, ''), '');
+  });
+});
+
+describe('classifyPasswordCheckPill', () => {
+  it('maps successful results to changed / not-changed', () => {
+    assert.equal(classifyPasswordCheckPill({ success: true, passwordChanged: true }), 'changed');
+    assert.equal(classifyPasswordCheckPill({ success: true, passwordChanged: false }), 'not-changed');
+  });
+
+  it('maps failures and missing results to failed', () => {
+    assert.equal(classifyPasswordCheckPill({ success: false, error: 'boom' }), 'failed');
+    assert.equal(classifyPasswordCheckPill(null), 'failed');
+    assert.equal(classifyPasswordCheckPill(undefined), 'failed');
+    assert.equal(classifyPasswordCheckPill({}), 'failed');
+  });
+});
+
 describe('cleanSheetReason', () => {
   it('removes report markers and screenshot labels while preserving report content', () => {
     assert.equal(
       cleanSheetReason('#ARF\nReason line\n── Screenshots ──\n1. proof.PNG\n#Bounce'),
       'Reason line',
     );
+  });
+
+  it('removes Abuse Suspension headers, including legacy SMTP Suspension ones', () => {
+    assert.equal(cleanSheetReason('#Abuse Suspension\nReason line'), 'Reason line');
+    assert.equal(cleanSheetReason('#SMTP Suspension\nReason line'), 'Reason line');
   });
 });
 
@@ -679,8 +769,13 @@ describe('parseJiraSummaryAccounts', () => {
       { type: 'Bounce', accounts: ['a@x.com', 'b@x.com'] }
     );
     assert.deepEqual(
+      parseJiraSummaryAccounts('Abuse unsuspension request: example.com'),
+      { type: 'Abuse', accounts: ['example.com'] }
+    );
+    // Legacy summaries written before the Abuse Suspension rename still sniff.
+    assert.deepEqual(
       parseJiraSummaryAccounts('SMTP Compromised unsuspension request: example.com'),
-      { type: 'SMTP Compromised', accounts: ['example.com'] }
+      { type: 'Abuse', accounts: ['example.com'] }
     );
   });
 

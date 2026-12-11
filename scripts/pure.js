@@ -65,6 +65,19 @@ export function parseAccountList(value) {
   return accounts.every(validateAccountIdentifier) ? accounts : null;
 }
 
+// Direct Unsuspend Abuse Desk reason: the operator's custom reason when
+// given, otherwise the JIRA link (the pre-existing behaviour).
+export function resolveDirectUnsuspendReason(customReason, jiraLink) {
+  const custom = typeof customReason === 'string' ? customReason.trim() : '';
+  return custom || jiraLink;
+}
+
+// Partner Panel password-check result → per-account pill state.
+export function classifyPasswordCheckPill(result) {
+  if (!result || !result.success) return 'failed';
+  return result.passwordChanged ? 'changed' : 'not-changed';
+}
+
 export function parseCsvRow(row) {
   const cols = [];
   let cur = '', inQuotes = false;

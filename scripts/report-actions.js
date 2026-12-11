@@ -7,7 +7,7 @@ import { parseAccountList, validateAccountIdentifier } from './pure.js';
 export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDetail) {
   if (!validateAccountIdentifier(account)) return null;
   const accounts = [account];
-  if (prefix === 'bounce' && otherBlocked === 'Yes') {
+  if ((prefix === 'bounce' || prefix === 'abusesuspend') && otherBlocked === 'Yes') {
     const blockedRaw = (blockedDetail || '').trim();
     if (blockedRaw) {
       const blocked = parseAccountList(blockedRaw);
@@ -19,9 +19,24 @@ export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDet
   return accounts;
 }
 
+// Mailboxes for the Abuse Suspension Partner Panel password check: the main
+// account plus any additional blocked mailboxes. Bare domains are skipped
+// (the check needs a mailbox) and invalid detail degrades to main-only.
+export function buildPasswordCheckAccounts(account, otherBlocked, blockedDetail) {
+  const all = buildUnsuspendAccounts(account, 'abusesuspend', otherBlocked, blockedDetail) || [account];
+  const seen = new Set();
+  return all.filter(value => {
+    if (!validateAccountIdentifier(value) || !value.includes('@')) return false;
+    const key = value.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function getSheetReportType(prefix) {
   if (prefix === 'arf') return 'ARF';
-  if (prefix === 'smtpsuspend') return 'SMTP';
+  if (prefix === 'abusesuspend') return 'ABUSE';
   if (prefix === 'direct') return 'DIRECT';
   return 'BOUNCE';
 }
@@ -55,7 +70,8 @@ export function parseJiraSummaryAccounts(summary) {
   const typePatterns = [
     ['ARF', /\barf\b/i],
     ['Bounce', /\bbounce\b/i],
-    ['SMTP Compromised', /\bsmtp compromised\b/i],
+    ['Abuse', /\babuse unsuspension\b/i],
+    ['Abuse', /\bsmtp compromised\b/i],
   ];
   let type = null;
   let typeIdx = Infinity;
@@ -69,7 +85,7 @@ export function parseJiraSummaryAccounts(summary) {
 export function cleanSheetReason(reportText) {
   return reportText
     .split('\n')
-    .filter(line => !line.startsWith('#ARF') && !line.startsWith('#Bounce') && !line.startsWith('#SMTP Suspension'))
+    .filter(line => !line.startsWith('#ARF') && !line.startsWith('#Bounce') && !line.startsWith('#Abuse Suspension') && !line.startsWith('#SMTP Suspension'))
     .filter(line => !/^── (Screenshots|Assurance Screenshots) ──$/.test(line.trim()))
     .filter(line => !/^\d+\.\s+\S+\.(png|jpg|jpeg|gif|webp)$/i.test(line.trim()))
     .join('\n')

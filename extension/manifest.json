@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Report Generator → JIRA",
-  "version": "4.24",
-  "description": "Auto-creates JIRA tickets from Report Generator (ARF, Bounce, SMTP Suspension)",
+  "version": "4.25",
+  "description": "Auto-creates JIRA tickets from Report Generator (ARF, Bounce, Abuse Suspension)",
   "permissions": ["storage", "tabs"],
   "host_permissions": ["https://jira.directi.com/*", "https://admin.titan.email/*", "https://api-abusedesk.ops.titan.email/*"],
   "background": {

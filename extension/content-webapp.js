@@ -522,8 +522,8 @@
       }
     });
 
-    var label = panel === 'arf' ? 'ARF_unsuspension' : panel === 'smtpsuspend' ? 'SMTP_unsuspension' : 'Bounce_unsuspension';
-    var typeLabel = panel === 'arf' ? 'ARF' : panel === 'smtpsuspend' ? 'SMTP Compromised' : 'Bounce';
+    var label = panel === 'arf' ? 'ARF_unsuspension' : panel === 'abusesuspend' ? 'Abuse_unsuspension' : 'Bounce_unsuspension';
+    var typeLabel = panel === 'arf' ? 'ARF' : panel === 'abusesuspend' ? 'Abuse' : 'Bounce';
     var summary = encodeURIComponent(typeLabel + ' unsuspension request: ' + account);
     var desc = encodeURIComponent((text || '').substring(0, 2000));
     var jiraUrl =

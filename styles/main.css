@@ -229,7 +229,7 @@ a, button, input, select, textarea { transition: color var(--transition-interact
 #panel-arf { --panel-accent: var(--color-primary); }
 #panel-bounce { --panel-accent: var(--color-warning); }
 #panel-ip-spike { --panel-accent: var(--accent-ipspike); }
-#panel-smtp-suspension { --panel-accent: var(--color-error); }
+#panel-abuse-suspension { --panel-accent: var(--color-error); }
 .panel-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: var(--radius-full); margin-right: var(--space-2); vertical-align: middle; background: var(--panel-accent, var(--color-text-faint)); }
 .panel-body { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
 
@@ -710,7 +710,7 @@ hr { border: none; border-top: 1px solid var(--color-divider); margin: var(--spa
 [id$="-output-section"] .output-area { animation: reportFlash 900ms ease-out; }
 #arf-output-section .output-area { border-top: 3px solid var(--color-primary); }
 #bounce-output-section .output-area { border-top: 3px solid var(--color-warning); }
-#smtpsuspend-output-section .output-area { border-top: 3px solid var(--color-error); }
+#abusesuspend-output-section .output-area { border-top: 3px solid var(--color-error); }
 .output-text {
   white-space: pre-wrap;
   font-size: var(--text-xs);
@@ -727,7 +727,7 @@ hr { border: none; border-top: 1px solid var(--color-divider); margin: var(--spa
 [data-theme="light"] .output-report-type.arf, :root:not([data-theme]) .output-report-type.arf { color: var(--color-primary-hover); }
 @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .output-report-type.arf { color: var(--color-primary-hover); } }
 .output-report-type.bounce { background: var(--color-warning-highlight); color: var(--color-warning); }
-.output-report-type.smtpsuspend { background: var(--color-error-bg); color: var(--color-error); }
+.output-report-type.abusesuspend { background: var(--color-error-bg); color: var(--color-error); }
 .output-timestamp { font-size: var(--text-xs); color: var(--color-text-faint); margin-bottom: var(--space-2); }
 .output-meta { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-2); }
 .output-meta .output-report-type, .output-meta .output-timestamp { margin-bottom: 0; }

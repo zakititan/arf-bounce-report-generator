@@ -295,8 +295,8 @@ export function analyzeHistory(events) {
 }
 
 export function buildJiraIssueBody({ text, panel, account, zdLink }) {
-  const typeLabel = panel === 'arf' ? 'ARF' : panel === 'smtpsuspend' ? 'SMTP Compromised' : 'Bounce';
-  const label = panel === 'arf' ? 'ARF_unsuspension' : panel === 'smtpsuspend' ? 'SMTP_unsuspension' : 'Bounce_unsuspension';
+  const typeLabel = panel === 'arf' ? 'ARF' : panel === 'abusesuspend' ? 'Abuse' : 'Bounce';
+  const label = panel === 'arf' ? 'ARF_unsuspension' : panel === 'abusesuspend' ? 'Abuse_unsuspension' : 'Bounce_unsuspension';
   const summary = `${typeLabel} unsuspension request: ${account}`;
 
   return {
@@ -340,8 +340,8 @@ export function extractImagesRegex(html) {
 }
 
 export function buildFallbackJiraUrl({ panel, account, text }) {
-  const typeLabel = panel === 'arf' ? 'ARF' : panel === 'smtpsuspend' ? 'SMTP Compromised' : 'Bounce';
-  const label = panel === 'arf' ? 'ARF_unsuspension' : panel === 'smtpsuspend' ? 'SMTP_unsuspension' : 'Bounce_unsuspension';
+  const typeLabel = panel === 'arf' ? 'ARF' : panel === 'abusesuspend' ? 'Abuse' : 'Bounce';
+  const label = panel === 'arf' ? 'ARF_unsuspension' : panel === 'abusesuspend' ? 'Abuse_unsuspension' : 'Bounce_unsuspension';
   const summary = encodeURIComponent(typeLabel + ' unsuspension request: ' + account);
   return (
     'https://jira.directi.com/secure/CreateIssueDetails!init.jspa?pid=12900&issuetype=10902&priority=10000&labels=' +
