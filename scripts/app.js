@@ -1935,6 +1935,7 @@ function clearPanel(prefix, fieldIds, clearFieldErrorIds, { clearScreenshots, af
   renderPreviews(prefix, 'assuranceScreenshots');
 
   if (prefix === 'bounce') { clearCsv(); toggleOtherBlockedField(''); }
+  if (prefix === 'ipspike') toggleOtherBlockedField('', 'ipspike');
   if (prefix === 'abusesuspend') {
     toggleOtherBlockedField('', 'abusesuspend');
     state.abusesuspend.laravelVulnerable = null;
@@ -2068,7 +2069,7 @@ function clearBounce(opts) {
 
 function clearIPspike(opts) {
   clearPanel('ipspike',
-    ['ipspike-account', 'ipspike-domain-input', 'ipspike-pwd-changed'],
+    ['ipspike-account', 'ipspike-domain-input', 'ipspike-pwd-changed', 'ipspike-other-blocked', 'ipspike-other-blocked-detail'],
     [],
     { clearScreenshots: false, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
       cancelPasswordChecks('ipspike');

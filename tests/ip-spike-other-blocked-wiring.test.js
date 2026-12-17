@@ -74,6 +74,13 @@ describe('IP Spike other-blocked wiring', () => {
     assert.match(setResult, /const pillAccount = queued \? account : null;/);
   });
 
+  it('clears the other-blocked fields on Clear (and thus Clear all)', () => {
+    const clear = sliceBetween(APP_JS, 'function clearIPspike(opts)', 'function validateAbuseSuspend()');
+    assert.match(clear, /'ipspike-other-blocked'/);
+    assert.match(clear, /'ipspike-other-blocked-detail'/);
+    assert.match(APP_JS, /toggleOtherBlockedField\('', 'ipspike'\)/);
+  });
+
   it('resets IP Spike pill state on Clear', () => {
     const clear = sliceBetween(APP_JS, 'function clearIPspike(opts)', 'function validateAbuseSuspend()');
     assert.match(clear, /cancelPasswordChecks\('ipspike'\)/);
