@@ -440,6 +440,15 @@
           <a class="btn btn-secondary btn-tool-link btn-partner-panel" href="https://admin.titan.email" target="_blank" rel="noopener noreferrer">Check on Partner Panel<svg class="ext-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg></a>
           <span class="hint">On Partner Panel: Get Info → View → View Account History — check for password reset entries after suspension</span>
         </div>
+        <div class="field">
+          <label for="ipspike-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
+          <select id="ipspike-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="ipspike"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+        </div>
+        <div class="conditional-field" id="ipspike-other-blocked-detail-wrap">
+          <label for="ipspike-other-blocked-detail">Blocked Email Account(s) in Same Domain<span class="req">*</span></label>
+          <input type="text" id="ipspike-other-blocked-detail" placeholder="e.g. user@example.com, admin@example.com">
+          <span class="hint">List the other blocked email account(s) in this domain</span>
+        </div>
         <!-- Domain Lookup (IP Spike) -->
         <div class="domain-lookup-wrap">
           <label for="ipspike-domain-input">Domain Lookup</label>
@@ -477,6 +486,7 @@
         <div class="partner-panel-results" id="ipspike-partner-results" style="display:none;">
           <div class="partner-result-row"><span class="partner-result-label">Suspension Date</span><span class="partner-result-value" id="ipspike-suspension-date">N/A</span></div>
           <div class="partner-result-row"><span class="partner-result-label">Last Password Changed</span><span class="partner-result-value" id="ipspike-pwd-changed-date">N/A</span></div>
+          <div id="ipspike-pwd-check-pills" class="verdict-list"></div>
         </div>
         <div class="action-results" id="ipspike-action-results" hidden>
           <div class="action-result-row" id="ipspike-unsuspend-result" hidden>

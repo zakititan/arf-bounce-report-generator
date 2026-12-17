@@ -223,8 +223,8 @@ let _activeUnsuspendRequestId = null;
 // Password checks run in parallel, one pending entry per mailbox;
 // _pwdCheckKeys dedupes auto triggers per panel for an unchanged account set.
 const _pwdCheckKeys = {};
-let _pwdCheckPills = {};
-let _pwdCheckScheduleTimer = null;
+const _pwdCheckPills = { abusesuspend: {}, ipspike: {} };
+const _pwdCheckScheduleTimers = {};
 const PWD_CHECK_TIMEOUT_MS = 65000;
 // Assigned during init; lets top-level code (e.g. Clear) cancel an in-flight
 // unsuspension tracking session for a panel.
@@ -1736,15 +1736,18 @@ function toggleOtherBlockedField(val, prefix = 'bounce') {
   else { wrap.classList.remove('visible'); document.getElementById(prefix + '-other-blocked-detail').value = ''; }
 }
 
-// Filling the other-blocked detail auto-runs password checks for the newly
-// listed mailboxes (debounced so typing doesn't open Partner Panel tabs per
-// keystroke; draft restore dispatches only 'change', so reloads stay quiet).
-(function initAbuseOtherBlockedPasswordCheck() {
-  const el = document.getElementById('abusesuspend-other-blocked-detail');
-  if (!el) return;
-  el.addEventListener('input', () => {
-    clearTimeout(_pwdCheckScheduleTimer);
-    _pwdCheckScheduleTimer = setTimeout(() => queuePasswordChecks(), 600);
+// Filling either panel's other-blocked detail auto-runs password checks for
+// the newly listed mailboxes (debounced so typing doesn't open Partner Panel
+// tabs per keystroke; draft restore dispatches only 'change', so reloads
+// stay quiet).
+(function initOtherBlockedPasswordChecks() {
+  ['abusesuspend', 'ipspike'].forEach(prefix => {
+    const el = document.getElementById(prefix + '-other-blocked-detail');
+    if (!el) return;
+    el.addEventListener('input', () => {
+      clearTimeout(_pwdCheckScheduleTimers[prefix]);
+      _pwdCheckScheduleTimers[prefix] = setTimeout(() => queuePasswordChecks(prefix), 600);
+    });
   });
 })();
 function toggleAssurance(btn, prefix) {
@@ -2070,6 +2073,9 @@ function clearIPspike(opts) {
     { clearScreenshots: false, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
       cancelPasswordChecks('ipspike');
       resetPasswordCheckButton('ipspike');
+      _pwdCheckPills.ipspike = {};
+      const pwdPills = document.getElementById('ipspike-pwd-check-pills');
+      if (pwdPills) pwdPills.innerHTML = '';
       const results = document.getElementById('ipspike-partner-results');
       if (results) results.style.display = 'none';
       const createdEl = document.getElementById('ipspike-result-created');
@@ -2170,8 +2176,8 @@ function clearAbuseSuspend(opts) {
     [],
     { clearScreenshots: true, skipConfirm: !!(opts && opts.skipConfirm), afterClear: () => {
       cancelPasswordChecks('abusesuspend');
-      clearTimeout(_pwdCheckScheduleTimer);
-      _pwdCheckPills = {};
+      clearTimeout(_pwdCheckScheduleTimers.abusesuspend);
+      _pwdCheckPills.abusesuspend = {};
       const pwdPills = document.getElementById('abusesuspend-pwd-check-pills');
       if (pwdPills) pwdPills.innerHTML = '';
       resetPasswordCheckButton('abusesuspend');
@@ -2406,6 +2412,14 @@ function unsuspendAccount(prefix, btn) {
   // Build accounts array: main account + blocked accounts (if any)
   const otherBlocked = document.getElementById(prefix + '-other-blocked')?.value;
   const blockedDetail = document.getElementById(prefix + '-other-blocked-detail')?.value;
+  if (prefix === 'ipspike' && !otherBlocked) {
+    showToast('Please select whether other emails are blocked in this domain.', 'warning');
+    return;
+  }
+  if (prefix === 'ipspike' && otherBlocked === 'Yes' && !(blockedDetail || '').trim()) {
+    showToast('Please list the other blocked email account(s) in this domain.', 'warning');
+    return;
+  }
   const accounts = buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDetail);
   if (!accounts) {
     showToast('Please enter valid comma-separated email addresses or domains.', 'warning');
@@ -2770,7 +2784,7 @@ function logToSheet(prefix) {
 
 function queuePasswordChecks(prefix = 'abusesuspend', force) {
   const accounts = prefix === 'ipspike'
-    ? buildPasswordCheckAccounts(v('ipspike-account'), '', '')
+    ? buildPasswordCheckAccounts(v('ipspike-account'), v('ipspike-other-blocked'), v('ipspike-other-blocked-detail'), 'ipspike')
     : buildPasswordCheckAccounts(
         v('abusesuspend-account'),
         v('abusesuspend-other-blocked'),
@@ -2785,20 +2799,16 @@ function queuePasswordChecks(prefix = 'abusesuspend', force) {
   const key = accounts.join(',').toLowerCase();
   if (!force && key === _pwdCheckKeys[prefix]) return;
   _pwdCheckKeys[prefix] = key;
-  if (prefix === 'abusesuspend') {
-    _pwdCheckPills = {};
-    accounts.forEach(account => {
-      _pwdCheckPills[account] = { state: 'pending' };
-    });
-  }
+  _pwdCheckPills[prefix] = {};
+  accounts.forEach(account => {
+    _pwdCheckPills[prefix][account] = { state: 'pending' };
+  });
   accounts.forEach(account => {
     if (!isPasswordCheckPending(account)) checkPasswordChange(prefix, account, true);
   });
-  if (prefix === 'abusesuspend') {
-    const resultsPanel = document.getElementById('abusesuspend-partner-results');
-    if (resultsPanel) resultsPanel.style.display = 'flex';
-    renderPasswordCheckPills();
-  }
+  const resultsPanel = document.getElementById(prefix + '-partner-results');
+  if (resultsPanel) resultsPanel.style.display = 'flex';
+  renderPasswordCheckPills(prefix);
 }
 
 function cancelPasswordChecks(prefix) {
@@ -2868,7 +2878,7 @@ function setPartnerPanelResult(prefix, account, result, queued) {
   // Queued Abuse Suspension checks report per mailbox; only the main
   // account's result may touch the dropdown, dates, assurance, and toasts.
   const queuedAccount = queued ? account : null;
-  const pillAccount = queued && prefix === 'abusesuspend' ? account : null;
+  const pillAccount = queued ? account : null;
   const resultAccount = (result && result.account) || queuedAccount || '';
   const mainAccount = document.getElementById(prefix + '-account')?.value.trim() || '';
   const isMain = !queuedAccount || !resultAccount || resultAccount.toLowerCase() === mainAccount.toLowerCase();
@@ -2877,7 +2887,7 @@ function setPartnerPanelResult(prefix, account, result, queued) {
   if (!stillPending) resetPasswordCheckButton(prefix);
 
   if (!result.success) {
-    if (pillAccount) updatePasswordCheckPill(pillAccount, result);
+    if (pillAccount) updatePasswordCheckPill(prefix, pillAccount, result);
     if (isMain) showToast('Partner Panel check failed: ' + (result.error || 'Unknown error'), 'error');
     return;
   }
@@ -2910,7 +2920,7 @@ function setPartnerPanelResult(prefix, account, result, queued) {
   }
 
   if (pillAccount) {
-    updatePasswordCheckPill(resultAccount || pillAccount, result);
+    updatePasswordCheckPill(prefix, resultAccount || pillAccount, result);
     if (resultsPanel) resultsPanel.style.display = 'flex';
   }
 
@@ -2922,22 +2932,23 @@ function setPartnerPanelResult(prefix, account, result, queued) {
   }
 }
 
-function updatePasswordCheckPill(account, result) {
-  if (!account) return;
-  _pwdCheckPills[account] = {
+function updatePasswordCheckPill(prefix, account, result) {
+  if (!prefix || !account) return;
+  if (!_pwdCheckPills[prefix]) _pwdCheckPills[prefix] = {};
+  _pwdCheckPills[prefix][account] = {
     state: classifyPasswordCheckPill(result),
     resetDate: result && result.lastPasswordResetDate ? result.lastPasswordResetDate : '',
     error: result && result.error ? result.error : '',
   };
-  renderPasswordCheckPills();
+  renderPasswordCheckPills(prefix);
 }
 
-function renderPasswordCheckPills() {
-  const wrap = document.getElementById('abusesuspend-pwd-check-pills');
+function renderPasswordCheckPills(prefix) {
+  const wrap = document.getElementById(prefix + '-pwd-check-pills');
   if (!wrap) return;
   wrap.innerHTML = '';
-  Object.keys(_pwdCheckPills).forEach(account => {
-    const pill = _pwdCheckPills[account];
+  Object.keys(_pwdCheckPills[prefix] || {}).forEach(account => {
+    const pill = _pwdCheckPills[prefix][account];
     const chip = document.createElement('span');
     if (pill.state === 'changed') {
       chip.className = 'verdict confirmed';
