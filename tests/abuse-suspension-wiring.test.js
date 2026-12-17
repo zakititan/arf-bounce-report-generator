@@ -33,7 +33,7 @@ function sliceBetween(text, startMarker, endMarker) {
 
 describe('Abuse Suspension panel markup', () => {
   it('has a tab and title under the new name', () => {
-    assert.match(INDEX_HTML, /data-tab="abuse-suspension"[^>]*>Abuse Suspension<\/button>/);
+    assert.match(INDEX_HTML, /data-tab="abuse-suspension"[^>]*>(?:<span class="tab-label">)?Abuse Suspension(?:<\/span>)?<\/button>/);
     assert.match(INDEX_HTML, /id="panel-abuse-suspension" class="tab-panel"/);
     assert.match(INDEX_HTML, /id="abusesuspend-title">Abuse Suspension<\/h2>/);
   });

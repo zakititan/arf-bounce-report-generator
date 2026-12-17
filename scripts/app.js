@@ -146,8 +146,8 @@ function initTabs() {
   tabBtns.forEach((btn, index) => {
     btn.addEventListener('click', () => activateTab(btn.dataset.tab));
     btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') focusTab(index + 1);
-      else if (e.key === 'ArrowLeft') focusTab(index - 1);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') focusTab(index + 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') focusTab(index - 1);
       else if (e.key === 'Home') focusTab(0);
       else if (e.key === 'End') focusTab(tabOrder.length - 1);
       else return;
@@ -176,14 +176,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initDraftPersistence();
   initTextareaAutosize();
   ['arf', 'bounce', 'abusesuspend'].forEach(updateReqCounter);
-
-  // Topbar scroll shadow
-  const topbar = document.querySelector('.topbar');
-  if (topbar) {
-    const onScroll = () => topbar.classList.toggle('scrolled', window.scrollY > 8);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  }
 
   renderPreviews('arf', 'screenshots');
   renderPreviews('arf', 'assuranceScreenshots');
