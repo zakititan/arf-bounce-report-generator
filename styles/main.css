@@ -617,6 +617,17 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 .verdict.confirmed { background: var(--color-success-bg); color: var(--color-success); border: 1px solid var(--color-success-border); }
 .verdict.failed { background: var(--color-error-bg); color: var(--color-error); border: 1px solid var(--color-error-border); }
 .verdict.pending, .verdict.unknown { background: var(--color-neutral-bg); color: var(--color-text-muted); border: 1px solid var(--color-border); }
+/* Per-mailbox password/2FA check rows (compact dot + word summaries) */
+.pwd-check-rows { display: flex; flex-direction: column; gap: var(--space-1); }
+.pwd-check-row { display: flex; align-items: center; gap: var(--space-3); padding: 6px 10px; border-radius: 10px; background: var(--color-surface-2); border: 1px solid var(--color-border); font-size: var(--text-xs); }
+.pwd-check-acct { font-family: var(--font-mono); font-weight: 600; color: var(--color-text); min-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pwd-check-stat { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; color: var(--color-text-muted); white-space: nowrap; }
+.pwd-check-stat.ok { color: var(--color-success); }
+.pwd-check-stat.bad { color: var(--color-error); }
+.pwd-check-dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--color-text-muted); flex: none; }
+.pwd-check-dot.ok { background: var(--color-success); }
+.pwd-check-dot.bad { background: var(--color-error); }
+.pwd-check-when { margin-left: auto; color: var(--color-text-faint); white-space: nowrap; }
 .recheck-status-btn {
   display: inline-flex; align-items: center;
   padding: 2px 8px; border-radius: var(--radius-full);

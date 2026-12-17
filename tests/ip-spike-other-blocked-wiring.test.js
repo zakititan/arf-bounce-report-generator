@@ -39,7 +39,7 @@ describe('IP Spike other-blocked markup', () => {
 
   it('has a pills container in its Partner Panel results card', () => {
     assert.match(panel, /id="ipspike-partner-results"/);
-    assert.match(panel, /id="ipspike-pwd-check-pills" class="verdict-list"/);
+    assert.match(panel, /id="ipspike-pwd-check-pills" class="pwd-check-rows"/);
   });
 });
 
@@ -97,18 +97,18 @@ describe('IP Spike 2FA pills', () => {
     assert.match(APP_JS, /classifyTwoFactorPill/);
   });
 
-  it('renders a 2FA chip only for IP Spike, alongside the password chip', () => {
+  it('renders 2FA status only for IP Spike, alongside the password status', () => {
     const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
     assert.match(render, /prefix === 'ipspike'/);
-    assert.match(render, /2FA/);
-    assert.match(render, /verdict confirmed/);
-    assert.match(render, /verdict failed/);
-    assert.match(render, /verdict unknown/);
-    assert.match(render, /verdict pending/);
+    assert.match(render, /2FA on/);
+    assert.match(render, /2FA missing/);
+    assert.match(render, /pwd-check-dot/);
+    assert.doesNotMatch(render, /verdict (confirmed|failed|unknown|pending)/);
   });
 
-  it('shows a red ✗ 2FA pill when 2FA was not found, not a ? pill', () => {
+  it('shows 2FA missing (red dot) when 2FA was not found, not a ? pill', () => {
     const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
+    assert.match(render, /2FA missing/);
     assert.match(render, /2FA not found/);
     assert.doesNotMatch(render, /'\? 2FA '/);
     assert.doesNotMatch(render, /2FA status unknown/);

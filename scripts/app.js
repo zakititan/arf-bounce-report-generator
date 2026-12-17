@@ -2951,47 +2951,52 @@ function renderPasswordCheckPills(prefix) {
   wrap.innerHTML = '';
   Object.keys(_pwdCheckPills[prefix] || {}).forEach(account => {
     const pill = _pwdCheckPills[prefix][account];
-    const chip = document.createElement('span');
+    const row = document.createElement('div');
+    row.className = 'pwd-check-row';
+    const acctEl = document.createElement('span');
+    acctEl.className = 'pwd-check-acct';
+    acctEl.textContent = account;
+    row.appendChild(acctEl);
+    const addStat = (dotClass, text, title) => {
+      const stat = document.createElement('span');
+      stat.className = 'pwd-check-stat' + (dotClass === 'neu' ? '' : ' ' + dotClass);
+      stat.title = title;
+      const dot = document.createElement('span');
+      dot.className = 'pwd-check-dot ' + dotClass;
+      const label = document.createElement('span');
+      label.textContent = text;
+      stat.appendChild(dot);
+      stat.appendChild(label);
+      row.appendChild(stat);
+    };
     if (pill.state === 'changed') {
-      chip.className = 'verdict confirmed';
-      chip.textContent = '\u2713 ' + account;
-      chip.title = 'Password changed' + (pill.resetDate ? ' (reset ' + pill.resetDate + ')' : '');
+      addStat('ok', 'Password changed', 'Password changed' + (pill.resetDate ? ' (reset ' + pill.resetDate + ')' : ''));
     } else if (pill.state === 'not-changed') {
-      chip.className = 'verdict failed';
-      chip.textContent = '\u2717 ' + account;
-      chip.title = 'Password not changed after suspension';
+      addStat('bad', 'Not changed', 'Password not changed after suspension');
     } else if (pill.state === 'failed') {
-      chip.className = 'verdict unknown';
-      chip.textContent = '? ' + account;
-      chip.title = 'Check failed' + (pill.error ? ' \u2014 ' + pill.error : '');
+      addStat('bad', 'Check failed', 'Check failed' + (pill.error ? ' \u2014 ' + pill.error : ''));
     } else {
-      chip.className = 'verdict pending';
-      chip.textContent = '\u2026 ' + account;
-      chip.title = 'Checking password change\u2026';
+      addStat('neu', 'Checking\u2026', 'Checking password change\u2026');
     }
-    wrap.appendChild(chip);
     if (prefix === 'ipspike') {
-      const twoFaChip = document.createElement('span');
       const twoFaState = pill.twoFa || (pill.state === 'pending' ? 'pending' : 'unknown');
       if (twoFaState === 'enabled') {
-        twoFaChip.className = 'verdict confirmed';
-        twoFaChip.textContent = '\u2713 2FA ' + account;
-        twoFaChip.title = '2FA enabled \u2014 ' + account;
+        addStat('ok', '2FA on', '2FA enabled \u2014 ' + account);
       } else if (twoFaState === 'disabled') {
-        twoFaChip.className = 'verdict failed';
-        twoFaChip.textContent = '\u2717 2FA ' + account;
-        twoFaChip.title = '2FA not enabled \u2014 ' + account;
+        addStat('bad', '2FA missing', '2FA not enabled \u2014 ' + account);
       } else if (twoFaState === 'pending') {
-        twoFaChip.className = 'verdict pending';
-        twoFaChip.textContent = '\u2026 2FA ' + account;
-        twoFaChip.title = 'Checking 2FA\u2026 \u2014 ' + account;
+        addStat('neu', '2FA checking\u2026', 'Checking 2FA\u2026 \u2014 ' + account);
       } else {
-        twoFaChip.className = 'verdict failed';
-        twoFaChip.textContent = '\u2717 2FA ' + account;
-        twoFaChip.title = '2FA not found \u2014 ' + account;
+        addStat('bad', '2FA missing', '2FA not found \u2014 ' + account);
       }
-      wrap.appendChild(twoFaChip);
     }
+    if (pill.state === 'changed' && pill.resetDate) {
+      const when = document.createElement('span');
+      when.className = 'pwd-check-when';
+      when.textContent = pill.resetDate;
+      row.appendChild(when);
+    }
+    wrap.appendChild(row);
   });
 }
 
