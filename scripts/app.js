@@ -2986,9 +2986,9 @@ function renderPasswordCheckPills(prefix) {
         twoFaChip.textContent = '\u2026 2FA ' + account;
         twoFaChip.title = 'Checking 2FA\u2026 \u2014 ' + account;
       } else {
-        twoFaChip.className = 'verdict unknown';
-        twoFaChip.textContent = '? 2FA ' + account;
-        twoFaChip.title = '2FA status unknown \u2014 ' + account;
+        twoFaChip.className = 'verdict failed';
+        twoFaChip.textContent = '\u2717 2FA ' + account;
+        twoFaChip.title = '2FA not found \u2014 ' + account;
       }
       wrap.appendChild(twoFaChip);
     }

@@ -107,6 +107,13 @@ describe('IP Spike 2FA pills', () => {
     assert.match(render, /verdict pending/);
   });
 
+  it('shows a red ✗ 2FA pill when 2FA was not found, not a ? pill', () => {
+    const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
+    assert.match(render, /2FA not found/);
+    assert.doesNotMatch(render, /'\? 2FA '/);
+    assert.doesNotMatch(render, /2FA status unknown/);
+  });
+
   it('scrapes the 2FA flag before opening Account History', () => {
     const scrapeAt = PARTNER_CONTENT.indexOf('detectTwoFactorEnabled');
     const historyAt = PARTNER_CONTENT.indexOf('viewHistoryBtn.click()');
