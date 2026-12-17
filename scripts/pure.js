@@ -78,6 +78,13 @@ export function classifyPasswordCheckPill(result) {
   return result.passwordChanged ? 'changed' : 'not-changed';
 }
 
+// Partner Panel lookup result → 2FA pill state. A missing/non-boolean flag
+// (older extension, unscraped FLAGS section) is unknown, never "disabled".
+export function classifyTwoFactorPill(result) {
+  if (!result || typeof result.twoFactorEnabled !== 'boolean') return 'unknown';
+  return result.twoFactorEnabled ? 'enabled' : 'disabled';
+}
+
 export function parseCsvRow(row) {
   const cols = [];
   let cur = '', inQuotes = false;

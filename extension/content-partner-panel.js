@@ -231,7 +231,39 @@
     return events;
   }
 
+  function readFlagsLiTexts() {
+    var texts = [];
+    var items = document.querySelectorAll('li');
+    for (var i = 0; i < items.length; i++) {
+      var t = (items[i].textContent || '').trim();
+      if (t) texts.push(t);
+    }
+    return texts;
+  }
+
+  function hasFlagsSection() {
+    var els = document.querySelectorAll('div, span');
+    for (var i = 0; i < els.length; i++) {
+      if ((els[i].textContent || '').trim() === 'FLAGS') return true;
+    }
+    return false;
+  }
+
+  function detectTwoFactorFromDom() {
+    var texts = readFlagsLiTexts();
+    var present = hasFlagsSection();
+    var h = getHelpers();
+    if (h && typeof h.detectTwoFactorEnabled === 'function') {
+      try { return h.detectTwoFactorEnabled(texts, present); } catch (_) {}
+    }
+    for (var i = 0; i < texts.length; i++) {
+      if (/TWO_FA_ENABLED|2 FA Enabled/.test(texts[i])) return true;
+    }
+    return present ? false : null;
+  }
+
   async function runPartnerPanelLookup(account, currentRequestId) {
+    var twoFactorEnabled = null;
     try {
       if (isAdminLoginExpiredFromDom()) {
         chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: 'Partner Panel session expired — log in to admin.titan.email and retry' } });
@@ -325,6 +357,13 @@
         return false;
       }, 10000, 300);
 
+      // The 2FA flag sits in the FLAGS list on this page — read it before the
+      // Account History click navigates away (brief wait for it to render).
+      await waitForCondition(function() {
+        return detectTwoFactorFromDom() !== null;
+      }, 3000, 250);
+      twoFactorEnabled = detectTwoFactorFromDom();
+
       var viewHistoryBtn = null;
       var allBtns = document.querySelectorAll('button, a');
       for (var h = 0; h < allBtns.length; h++) {
@@ -335,7 +374,7 @@
       }
 
       if (!viewHistoryBtn) {
-        chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: 'View Account History button not found' } });
+        chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: 'View Account History button not found', twoFactorEnabled: twoFactorEnabled } });
         return;
       }
 
@@ -347,7 +386,7 @@
       }, 10000, 300);
 
       if (!historyReady) {
-        chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: 'Action History rows did not load' } });
+        chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: 'Action History rows did not load', twoFactorEnabled: twoFactorEnabled } });
         return;
       }
 
@@ -359,11 +398,11 @@
       chrome.runtime.sendMessage({
         action: 'partner-panel-result',
         requestId: currentRequestId,
-        data: { success: true, account: account, events: events }
+        data: { success: true, account: account, events: events, twoFactorEnabled: twoFactorEnabled }
       });
 
     } catch (e) {
-      chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: e.message } });
+      chrome.runtime.sendMessage({ action: 'partner-panel-result', requestId: currentRequestId, data: { success: false, error: e.message, twoFactorEnabled: twoFactorEnabled } });
     }
   }
 

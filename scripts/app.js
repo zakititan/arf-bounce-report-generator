@@ -15,7 +15,7 @@
 
 import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
          fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck, fetchMailRecords } from './api.js';
-import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
+import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, classifyTwoFactorPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
 import { buildUnsuspendAccounts, buildPasswordCheckAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
   showToast, showToastLink, initThemeToggle,
@@ -2938,6 +2938,7 @@ function updatePasswordCheckPill(prefix, account, result) {
   if (!_pwdCheckPills[prefix]) _pwdCheckPills[prefix] = {};
   _pwdCheckPills[prefix][account] = {
     state: classifyPasswordCheckPill(result),
+    twoFa: classifyTwoFactorPill(result),
     resetDate: result && result.lastPasswordResetDate ? result.lastPasswordResetDate : '',
     error: result && result.error ? result.error : '',
   };
@@ -2969,6 +2970,28 @@ function renderPasswordCheckPills(prefix) {
       chip.title = 'Checking password change\u2026';
     }
     wrap.appendChild(chip);
+    if (prefix === 'ipspike') {
+      const twoFaChip = document.createElement('span');
+      const twoFaState = pill.twoFa || (pill.state === 'pending' ? 'pending' : 'unknown');
+      if (twoFaState === 'enabled') {
+        twoFaChip.className = 'verdict confirmed';
+        twoFaChip.textContent = '\u2713 2FA ' + account;
+        twoFaChip.title = '2FA enabled \u2014 ' + account;
+      } else if (twoFaState === 'disabled') {
+        twoFaChip.className = 'verdict failed';
+        twoFaChip.textContent = '\u2717 2FA ' + account;
+        twoFaChip.title = '2FA not enabled \u2014 ' + account;
+      } else if (twoFaState === 'pending') {
+        twoFaChip.className = 'verdict pending';
+        twoFaChip.textContent = '\u2026 2FA ' + account;
+        twoFaChip.title = 'Checking 2FA\u2026 \u2014 ' + account;
+      } else {
+        twoFaChip.className = 'verdict unknown';
+        twoFaChip.textContent = '? 2FA ' + account;
+        twoFaChip.title = '2FA status unknown \u2014 ' + account;
+      }
+      wrap.appendChild(twoFaChip);
+    }
   });
 }
 

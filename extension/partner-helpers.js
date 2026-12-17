@@ -16,6 +16,16 @@
     return true;
   }
 
+  // FLAGS list items from the Partner Panel email info page → tri-state:
+  // flag present = true, section rendered without it = false, else null.
+  function detectTwoFactorEnabled(liTexts, flagsPresent) {
+    var texts = Array.isArray(liTexts) ? liTexts : [];
+    for (var i = 0; i < texts.length; i++) {
+      if (typeof texts[i] === 'string' && /TWO_FA_ENABLED|2 FA Enabled/.test(texts[i])) return true;
+    }
+    return flagsPresent ? false : null;
+  }
+
   function parseDataUrl(dataUrl) {
     if (typeof dataUrl !== 'string') return null;
     var comma = dataUrl.indexOf(',');
@@ -46,6 +56,7 @@
   var api = {
     isActiveStatusCell: isActiveStatusCell,
     isEmptyOrUnknownStatus: isEmptyOrUnknownStatus,
+    detectTwoFactorEnabled: detectTwoFactorEnabled,
     parseDataUrl: parseDataUrl,
     isAdminLoginExpired: isAdminLoginExpired,
   };

@@ -63,10 +63,10 @@ describe('old SMTP Suspension tokens are gone', () => {
     }
   });
 
-  it('bumps the extension version floor to 4.25', () => {
-    assert.match(MANIFEST, /"version": "4\.25"/);
+  it('bumps the extension version floor to 4.26', () => {
+    assert.match(MANIFEST, /"version": "4\.26"/);
     assert.match(MANIFEST, /Abuse Suspension/);
-    assert.match(INDEX_HTML, /MIN_VERSION = '4\.25'/);
+    assert.match(INDEX_HTML, /MIN_VERSION = '4\.26'/);
   });
 });
 
