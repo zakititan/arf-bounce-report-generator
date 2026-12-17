@@ -7,7 +7,7 @@ import { parseAccountList, validateAccountIdentifier } from './pure.js';
 export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDetail) {
   if (!validateAccountIdentifier(account)) return null;
   const accounts = [account];
-  if ((prefix === 'bounce' || prefix === 'abusesuspend') && otherBlocked === 'Yes') {
+  if ((prefix === 'bounce' || prefix === 'abusesuspend' || prefix === 'ipspike') && otherBlocked === 'Yes') {
     const blockedRaw = (blockedDetail || '').trim();
     if (blockedRaw) {
       const blocked = parseAccountList(blockedRaw);
@@ -19,11 +19,11 @@ export function buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDet
   return accounts;
 }
 
-// Mailboxes for the Abuse Suspension Partner Panel password check: the main
-// account plus any additional blocked mailboxes. Bare domains are skipped
-// (the check needs a mailbox) and invalid detail degrades to main-only.
-export function buildPasswordCheckAccounts(account, otherBlocked, blockedDetail) {
-  const all = buildUnsuspendAccounts(account, 'abusesuspend', otherBlocked, blockedDetail) || [account];
+// Mailboxes for a panel's Partner Panel password check: the main account
+// plus any additional blocked mailboxes. Bare domains are skipped (the
+// check needs a mailbox) and invalid detail degrades to main-only.
+export function buildPasswordCheckAccounts(account, otherBlocked, blockedDetail, prefix = 'abusesuspend') {
+  const all = buildUnsuspendAccounts(account, prefix, otherBlocked, blockedDetail) || [account];
   const seen = new Set();
   return all.filter(value => {
     if (!validateAccountIdentifier(value) || !value.includes('@')) return false;

@@ -162,8 +162,8 @@ describe('Abuse Suspension auto password check', () => {
   });
 
   it('auto-runs checks when the other-blocked detail is filled', () => {
-    assert.match(APP_JS, /getElementById\('abusesuspend-other-blocked-detail'\)/);
-    assert.match(APP_JS, /_pwdCheckScheduleTimer = setTimeout\(\(\) => queuePasswordChecks\(\), 600\)/);
+    assert.match(APP_JS, /getElementById\(prefix \+ '-other-blocked-detail'\)/);
+    assert.match(APP_JS, /_pwdCheckScheduleTimers\[prefix\] = setTimeout\(\(\) => queuePasswordChecks\(prefix\), 600\)/);
   });
 
   it('applies dropdown/assurance only for the main account and updates its pill', () => {
@@ -172,8 +172,8 @@ describe('Abuse Suspension auto password check', () => {
     assert.match(setResult, /const isMain =/);
     assert.match(setResult, /if \(isMain && select\)/);
     assert.match(setResult, /updatePasswordCheckPill\(/);
-    assert.match(APP_JS, /function updatePasswordCheckPill\(account, result\)/);
-    assert.match(APP_JS, /function renderPasswordCheckPills\(\)/);
+    assert.match(APP_JS, /function updatePasswordCheckPill\(prefix, account, result\)/);
+    assert.match(APP_JS, /function renderPasswordCheckPills\(prefix\)/);
     assert.match(APP_JS, /classifyPasswordCheckPill\(result\)/);
     assert.doesNotMatch(APP_JS, /function renderPasswordCheckRow\(/);
   });
@@ -181,8 +181,8 @@ describe('Abuse Suspension auto password check', () => {
   it('shows pending pills as soon as checks are queued', () => {
     const queue = sliceBetween(APP_JS, 'function queuePasswordChecks(prefix', 'function resetPasswordCheckButton(prefix)');
     assert.match(queue, /state: 'pending'/);
-    assert.match(queue, /renderPasswordCheckPills\(\)/);
-    assert.match(queue, /abusesuspend-partner-results/);
+    assert.match(queue, /renderPasswordCheckPills\(prefix\)/);
+    assert.match(queue, /prefix \+ '-partner-results'/);
     assert.match(queue, /style\.display = 'flex'/);
     assert.match(queue, /checkPasswordChange\(prefix, account, true\)/);
   });
@@ -194,9 +194,10 @@ describe('Abuse Suspension auto password check', () => {
     assert.match(clearIp, /cancelPasswordChecks\('ipspike'\)/);
   });
 
-  it('keeps pills Abuse-only when results land', () => {
+  it('renders pills for whichever panel queued the check', () => {
     const setResult = sliceBetween(APP_JS, 'function setPartnerPanelResult(prefix, account, result, queued)', '// ── Extension Modal');
-    assert.match(setResult, /const pillAccount = queued && prefix === 'abusesuspend' \? account : null;/);
+    assert.match(setResult, /const pillAccount = queued \? account : null;/);
+    assert.match(setResult, /updatePasswordCheckPill\(prefix, pillAccount, result\)/);
   });
 
   it('auto-runs the IP Spike check on unsuspend as a safety net', () => {
@@ -205,7 +206,7 @@ describe('Abuse Suspension auto password check', () => {
   });
 
   it('renders verdict-style pills for every mailbox state', () => {
-    const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills()', '// ── Extension Modal');
+    const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
     assert.match(render, /'verdict (confirmed|failed|unknown|pending)'/);
     assert.match(render, /\\u2713/);
     assert.match(render, /\\u2717/);
@@ -220,7 +221,7 @@ describe('Abuse Suspension auto password check', () => {
   it('resets pending checks, pill state, and pills on Clear', () => {
     const clear = sliceBetween(APP_JS, 'function clearAbuseSuspend(opts)', 'function setBtnPending(btn, label');
     assert.match(clear, /cancelPasswordChecks\('abusesuspend'\)/);
-    assert.match(clear, /_pwdCheckPills = \{\}/);
+    assert.match(clear, /_pwdCheckPills\.abusesuspend = \{\}/);
     assert.match(clear, /abusesuspend-pwd-check-pills/);
   });
 

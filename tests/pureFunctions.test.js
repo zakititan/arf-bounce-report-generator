@@ -620,6 +620,18 @@ describe('buildUnsuspendAccounts', () => {
     assert.equal(buildUnsuspendAccounts('main@example.com', 'abusesuspend', 'Yes', 'bad account'), null);
   });
 
+  it('includes blocked accounts for the ipspike panel', () => {
+    assert.deepEqual(
+      buildUnsuspendAccounts('main@example.com', 'ipspike', 'Yes', 'other@example.com, main@example.com, third@example.com'),
+      ['main@example.com', 'other@example.com', 'third@example.com'],
+    );
+    assert.deepEqual(
+      buildUnsuspendAccounts('main@example.com', 'ipspike', 'No', 'other@example.com'),
+      ['main@example.com'],
+    );
+    assert.equal(buildUnsuspendAccounts('main@example.com', 'ipspike', 'Yes', 'bad account'), null);
+  });
+
   it('does not add blocked accounts for non-bounce panels', () => {
     assert.deepEqual(
       buildUnsuspendAccounts('main@example.com', 'arf', 'Yes', 'other@example.com'),
@@ -656,6 +668,15 @@ describe('buildPasswordCheckAccounts', () => {
 
   it('degrades to the main mailbox when the blocked detail is malformed', () => {
     assert.deepEqual(buildPasswordCheckAccounts('main@example.com', 'Yes', 'bad account'), ['main@example.com']);
+  });
+
+  it('builds the IP Spike mailbox set when given the ipspike prefix', () => {
+    assert.deepEqual(
+      buildPasswordCheckAccounts('main@example.com', 'Yes', 'other@example.com, main@example.com', 'ipspike'),
+      ['main@example.com', 'other@example.com'],
+    );
+    assert.deepEqual(buildPasswordCheckAccounts('main@example.com', 'No', '', 'ipspike'), ['main@example.com']);
+    assert.deepEqual(buildPasswordCheckAccounts('example.com', 'Yes', 'other@example.com', 'ipspike'), ['other@example.com']);
   });
 });
 
