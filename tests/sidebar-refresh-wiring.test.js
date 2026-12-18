@@ -65,6 +65,10 @@ describe('sidebar layout CSS', () => {
     assert.match(MAIN_CSS, /@media \(max-width: 1100px\)/);
     assert.match(MAIN_CSS, /@media \(max-width: 760px\)/);
   });
+
+  it('cache-busts the stylesheet by app version so CSS updates cannot go stale', () => {
+    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.26"/);
+  });
 });
 
 describe('sidebar tab keyboard navigation', () => {
