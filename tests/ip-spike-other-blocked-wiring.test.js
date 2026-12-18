@@ -15,6 +15,8 @@ const read = (...parts) => readFileSync(join(root, ...parts), 'utf8');
 const INDEX_HTML = read('index.html');
 const APP_JS = read('scripts', 'app.js');
 const REPORT_ACTIONS = read('scripts', 'report-actions.js');
+const PARTNER_CONTENT = read('extension', 'content-partner-panel.js');
+const BACKGROUND = read('extension', 'background.js');
 
 function sliceBetween(text, startMarker, endMarker) {
   const start = text.indexOf(startMarker);
@@ -37,7 +39,7 @@ describe('IP Spike other-blocked markup', () => {
 
   it('has a pills container in its Partner Panel results card', () => {
     assert.match(panel, /id="ipspike-partner-results"/);
-    assert.match(panel, /id="ipspike-pwd-check-pills" class="verdict-list"/);
+    assert.match(panel, /id="ipspike-pwd-check-pills" class="pwd-check-rows"/);
   });
 });
 
@@ -86,5 +88,43 @@ describe('IP Spike other-blocked wiring', () => {
     assert.match(clear, /cancelPasswordChecks\('ipspike'\)/);
     assert.match(clear, /_pwdCheckPills\.ipspike = \{\}/);
     assert.match(clear, /ipspike-pwd-check-pills/);
+  });
+});
+
+describe('IP Spike 2FA pills', () => {
+  it('records the 2FA classification per pill', () => {
+    assert.match(APP_JS, /twoFa: classifyTwoFactorPill\(result\)/);
+    assert.match(APP_JS, /classifyTwoFactorPill/);
+  });
+
+  it('renders 2FA status only for IP Spike, alongside the password status', () => {
+    const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
+    assert.match(render, /prefix === 'ipspike'/);
+    assert.match(render, /2FA on/);
+    assert.match(render, /2FA missing/);
+    assert.match(render, /pwd-check-dot/);
+    assert.doesNotMatch(render, /verdict (confirmed|failed|unknown|pending)/);
+  });
+
+  it('shows 2FA missing (red dot) when 2FA was not found, not a ? pill', () => {
+    const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
+    assert.match(render, /2FA missing/);
+    assert.match(render, /2FA not found/);
+    assert.doesNotMatch(render, /'\? 2FA '/);
+    assert.doesNotMatch(render, /2FA status unknown/);
+  });
+
+  it('scrapes the 2FA flag before opening Account History', () => {
+    const scrapeAt = PARTNER_CONTENT.indexOf('detectTwoFactorEnabled');
+    const historyAt = PARTNER_CONTENT.indexOf('viewHistoryBtn.click()');
+    assert.notEqual(scrapeAt, -1, 'partner content never reads the 2FA flag');
+    assert.notEqual(historyAt, -1, 'partner content never opens Account History');
+    assert.ok(scrapeAt < historyAt, '2FA flag must be read before the Account History click');
+    assert.match(PARTNER_CONTENT, /twoFactorEnabled/);
+  });
+
+  it('passes the 2FA flag through the background lookup response', () => {
+    assert.match(BACKGROUND, /twoFactorEnabled/);
+    assert.match(BACKGROUND, /result\.twoFactorEnabled/);
   });
 });

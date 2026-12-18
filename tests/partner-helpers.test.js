@@ -119,3 +119,28 @@ describe('isAdminLoginExpired', () => {
     );
   });
 });
+
+// ── 2FA flag detector ───────────────────────────────────────────────
+describe('detectTwoFactorEnabled', () => {
+  it('detects the enabled flag in the FLAGS list', () => {
+    assert.equal(H.detectTwoFactorEnabled(['TWO_FA_ENABLED (2 FA Enabled)', 'HIVE_ACCOUNT (accountFlag_HIVE_ACCOUNT)'], true), true);
+    assert.equal(H.detectTwoFactorEnabled(['2 FA Enabled'], true), true);
+  });
+
+  it('returns false when FLAGS rendered without the 2FA flag', () => {
+    assert.equal(H.detectTwoFactorEnabled(['HIVE_ACCOUNT (accountFlag_HIVE_ACCOUNT)'], true), false);
+    assert.equal(H.detectTwoFactorEnabled([], true), false);
+  });
+
+  it('returns null (unknown) when the FLAGS section never rendered', () => {
+    assert.equal(H.detectTwoFactorEnabled(['HIVE_ACCOUNT (accountFlag_HIVE_ACCOUNT)'], false), null);
+    assert.equal(H.detectTwoFactorEnabled([], false), null);
+    assert.equal(H.detectTwoFactorEnabled(null, false), null);
+    assert.equal(H.detectTwoFactorEnabled(undefined, undefined), null);
+  });
+
+  it('prefers a detected flag even if section presence was not reported', () => {
+    assert.equal(H.detectTwoFactorEnabled(['TWO_FA_ENABLED (2 FA Enabled)'], false), true);
+    assert.equal(H.detectTwoFactorEnabled(['TWO_FA_ENABLED (2 FA Enabled)'], undefined), true);
+  });
+});

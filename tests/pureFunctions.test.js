@@ -23,6 +23,7 @@ import {
   parseAccountList,
   resolveDirectUnsuspendReason,
   classifyPasswordCheckPill,
+  classifyTwoFactorPill,
   validateExtensionResult,
 } from '../scripts/pure.js';
 import { describeReason, getCached, setCache } from '../scripts/api.js';
@@ -743,6 +744,26 @@ describe('classifyPasswordCheckPill', () => {
     assert.equal(classifyPasswordCheckPill(null), 'failed');
     assert.equal(classifyPasswordCheckPill(undefined), 'failed');
     assert.equal(classifyPasswordCheckPill({}), 'failed');
+  });
+});
+
+describe('classifyTwoFactorPill', () => {
+  it('maps the flag to enabled / disabled', () => {
+    assert.equal(classifyTwoFactorPill({ success: true, twoFactorEnabled: true }), 'enabled');
+    assert.equal(classifyTwoFactorPill({ success: true, twoFactorEnabled: false }), 'disabled');
+  });
+
+  it('honours a flag carried on a failed password-history result', () => {
+    assert.equal(classifyTwoFactorPill({ success: false, error: 'boom', twoFactorEnabled: true }), 'enabled');
+    assert.equal(classifyTwoFactorPill({ success: false, error: 'boom', twoFactorEnabled: false }), 'disabled');
+  });
+
+  it('falls back to unknown when the flag is absent or malformed', () => {
+    assert.equal(classifyTwoFactorPill({ success: true }), 'unknown');
+    assert.equal(classifyTwoFactorPill({ success: true, twoFactorEnabled: null }), 'unknown');
+    assert.equal(classifyTwoFactorPill({ success: true, twoFactorEnabled: 'yes' }), 'unknown');
+    assert.equal(classifyTwoFactorPill(null), 'unknown');
+    assert.equal(classifyTwoFactorPill(undefined), 'unknown');
   });
 });
 

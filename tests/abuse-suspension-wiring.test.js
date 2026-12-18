@@ -33,7 +33,7 @@ function sliceBetween(text, startMarker, endMarker) {
 
 describe('Abuse Suspension panel markup', () => {
   it('has a tab and title under the new name', () => {
-    assert.match(INDEX_HTML, /data-tab="abuse-suspension"[^>]*>Abuse Suspension<\/button>/);
+    assert.match(INDEX_HTML, /data-tab="abuse-suspension"[^>]*>(?:<span class="tab-label">)?Abuse Suspension(?:<\/span>)?<\/button>/);
     assert.match(INDEX_HTML, /id="panel-abuse-suspension" class="tab-panel"/);
     assert.match(INDEX_HTML, /id="abusesuspend-title">Abuse Suspension<\/h2>/);
   });
@@ -63,10 +63,10 @@ describe('old SMTP Suspension tokens are gone', () => {
     }
   });
 
-  it('bumps the extension version floor to 4.25', () => {
-    assert.match(MANIFEST, /"version": "4\.25"/);
+  it('bumps the extension version floor to 4.26', () => {
+    assert.match(MANIFEST, /"version": "4\.26"/);
     assert.match(MANIFEST, /Abuse Suspension/);
-    assert.match(INDEX_HTML, /MIN_VERSION = '4\.25'/);
+    assert.match(INDEX_HTML, /MIN_VERSION = '4\.26'/);
   });
 });
 
@@ -132,7 +132,7 @@ describe('Abuse Suspension auto password check', () => {
   it('has a per-mailbox pill container in the partner results panel', () => {
     const panel = sliceBetween(INDEX_HTML, 'id="panel-abuse-suspension"', '<!-- DIRECT UNSUSPEND PANEL');
     assert.match(panel, /id="abusesuspend-partner-results"/);
-    assert.match(panel, /id="abusesuspend-pwd-check-pills" class="verdict-list"/);
+    assert.match(panel, /id="abusesuspend-pwd-check-pills" class="pwd-check-rows"/);
     assert.doesNotMatch(panel, /abusesuspend-pwd-check-rows/);
   });
 
@@ -205,17 +205,15 @@ describe('Abuse Suspension auto password check', () => {
     assert.match(unsuspend, /prefix === 'ipspike'\) queuePasswordChecks\('ipspike'\)/);
   });
 
-  it('renders verdict-style pills for every mailbox state', () => {
+  it('renders compact status rows (dot + word) for every mailbox state', () => {
     const render = sliceBetween(APP_JS, 'function renderPasswordCheckPills(prefix)', '// ── Extension Modal');
-    assert.match(render, /'verdict (confirmed|failed|unknown|pending)'/);
-    assert.match(render, /\\u2713/);
-    assert.match(render, /\\u2717/);
-    assert.match(render, /'\? '/);
-    assert.match(render, /\\u2026/);
+    assert.match(render, /pwd-check-row/);
+    assert.match(render, /pwd-check-dot/);
     assert.match(render, /Password changed/);
-    assert.match(render, /Password not changed/);
+    assert.match(render, /Not changed/);
     assert.match(render, /Check failed/);
-    assert.match(render, /Checking password change/);
+    assert.match(render, /Checking/);
+    assert.doesNotMatch(render, /'verdict (confirmed|failed|unknown|pending)'/);
   });
 
   it('resets pending checks, pill state, and pills on Clear', () => {

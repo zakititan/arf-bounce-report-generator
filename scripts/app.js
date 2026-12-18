@@ -15,7 +15,7 @@
 
 import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
          fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck, fetchMailRecords } from './api.js';
-import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
+import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, classifyTwoFactorPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
 import { buildUnsuspendAccounts, buildPasswordCheckAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
   showToast, showToastLink, initThemeToggle,
@@ -146,8 +146,8 @@ function initTabs() {
   tabBtns.forEach((btn, index) => {
     btn.addEventListener('click', () => activateTab(btn.dataset.tab));
     btn.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') focusTab(index + 1);
-      else if (e.key === 'ArrowLeft') focusTab(index - 1);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') focusTab(index + 1);
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') focusTab(index - 1);
       else if (e.key === 'Home') focusTab(0);
       else if (e.key === 'End') focusTab(tabOrder.length - 1);
       else return;
@@ -176,14 +176,6 @@ document.addEventListener('DOMContentLoaded', () => {
   initDraftPersistence();
   initTextareaAutosize();
   ['arf', 'bounce', 'abusesuspend'].forEach(updateReqCounter);
-
-  // Topbar scroll shadow
-  const topbar = document.querySelector('.topbar');
-  if (topbar) {
-    const onScroll = () => topbar.classList.toggle('scrolled', window.scrollY > 8);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    onScroll();
-  }
 
   renderPreviews('arf', 'screenshots');
   renderPreviews('arf', 'assuranceScreenshots');
@@ -2938,6 +2930,7 @@ function updatePasswordCheckPill(prefix, account, result) {
   if (!_pwdCheckPills[prefix]) _pwdCheckPills[prefix] = {};
   _pwdCheckPills[prefix][account] = {
     state: classifyPasswordCheckPill(result),
+    twoFa: classifyTwoFactorPill(result),
     resetDate: result && result.lastPasswordResetDate ? result.lastPasswordResetDate : '',
     error: result && result.error ? result.error : '',
   };
@@ -2950,25 +2943,52 @@ function renderPasswordCheckPills(prefix) {
   wrap.innerHTML = '';
   Object.keys(_pwdCheckPills[prefix] || {}).forEach(account => {
     const pill = _pwdCheckPills[prefix][account];
-    const chip = document.createElement('span');
+    const row = document.createElement('div');
+    row.className = 'pwd-check-row';
+    const acctEl = document.createElement('span');
+    acctEl.className = 'pwd-check-acct';
+    acctEl.textContent = account;
+    row.appendChild(acctEl);
+    const addStat = (dotClass, text, title) => {
+      const stat = document.createElement('span');
+      stat.className = 'pwd-check-stat' + (dotClass === 'neu' ? '' : ' ' + dotClass);
+      stat.title = title;
+      const dot = document.createElement('span');
+      dot.className = 'pwd-check-dot ' + dotClass;
+      const label = document.createElement('span');
+      label.textContent = text;
+      stat.appendChild(dot);
+      stat.appendChild(label);
+      row.appendChild(stat);
+    };
     if (pill.state === 'changed') {
-      chip.className = 'verdict confirmed';
-      chip.textContent = '\u2713 ' + account;
-      chip.title = 'Password changed' + (pill.resetDate ? ' (reset ' + pill.resetDate + ')' : '');
+      addStat('ok', 'Password changed', 'Password changed' + (pill.resetDate ? ' (reset ' + pill.resetDate + ')' : ''));
     } else if (pill.state === 'not-changed') {
-      chip.className = 'verdict failed';
-      chip.textContent = '\u2717 ' + account;
-      chip.title = 'Password not changed after suspension';
+      addStat('bad', 'Not changed', 'Password not changed after suspension');
     } else if (pill.state === 'failed') {
-      chip.className = 'verdict unknown';
-      chip.textContent = '? ' + account;
-      chip.title = 'Check failed' + (pill.error ? ' \u2014 ' + pill.error : '');
+      addStat('bad', 'Check failed', 'Check failed' + (pill.error ? ' \u2014 ' + pill.error : ''));
     } else {
-      chip.className = 'verdict pending';
-      chip.textContent = '\u2026 ' + account;
-      chip.title = 'Checking password change\u2026';
+      addStat('neu', 'Checking\u2026', 'Checking password change\u2026');
     }
-    wrap.appendChild(chip);
+    if (prefix === 'ipspike') {
+      const twoFaState = pill.twoFa || (pill.state === 'pending' ? 'pending' : 'unknown');
+      if (twoFaState === 'enabled') {
+        addStat('ok', '2FA on', '2FA enabled \u2014 ' + account);
+      } else if (twoFaState === 'disabled') {
+        addStat('bad', '2FA missing', '2FA not enabled \u2014 ' + account);
+      } else if (twoFaState === 'pending') {
+        addStat('neu', '2FA checking\u2026', 'Checking 2FA\u2026 \u2014 ' + account);
+      } else {
+        addStat('bad', '2FA missing', '2FA not found \u2014 ' + account);
+      }
+    }
+    if (pill.state === 'changed' && pill.resetDate) {
+      const when = document.createElement('span');
+      when.className = 'pwd-check-when';
+      when.textContent = pill.resetDate;
+      row.appendChild(when);
+    }
+    wrap.appendChild(row);
   });
 }
 

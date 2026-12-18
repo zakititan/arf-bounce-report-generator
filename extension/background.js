@@ -149,7 +149,8 @@ async function handlePartnerPanelLookup(data, sendResponse) {
         account: result.account,
         passwordChanged: history.passwordChanged,
         suspensionDate: history.suspensionDate,
-        lastPasswordResetDate: history.lastPasswordResetDate
+        lastPasswordResetDate: history.lastPasswordResetDate,
+        twoFactorEnabled: (result.twoFactorEnabled === true || result.twoFactorEnabled === false) ? result.twoFactorEnabled : null
       });
     } else {
       sendResponse(result);
