@@ -30,6 +30,17 @@ describe('dark-only console theme', () => {
     assert.doesNotMatch(MAIN_CSS, /prefers-color-scheme: light/);
   });
 
+  it('rolls DM Mono through labels, nav, buttons, and field values', () => {
+    assert.match(MAIN_CSS, /\.field label \{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.field label \{[^}]*text-transform: uppercase/);
+    assert.match(MAIN_CSS, /\.tab-btn \{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.logo-text \{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /input\[type="text"\][^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.btn \{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.assurance-btn \{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.section-title \{[^}]*font-family: var\(--font-mono\)/);
+  });
+
   it('cache-busts the stylesheet and chips the app version at 4.27', () => {
     assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.27"/);
     assert.match(INDEX_HTML, /<span class="version-chip" title="App version">v4\.27<\/span>/);
