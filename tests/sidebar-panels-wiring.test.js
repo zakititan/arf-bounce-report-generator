@@ -65,8 +65,9 @@ describe('panel card layout CSS', () => {
     assert.match(MAIN_CSS, /\.section-title \{/);
   });
 
-  it('caps Domain Check width and bleeds the sticky action bar to panel edges', () => {
-    assert.match(MAIN_CSS, /#panel-domain-check \.panel-body \{ max-width: 880px/);
+  it('caps the Domain Check panel itself (not its body) and bleeds the sticky action bar to panel edges', () => {
+    assert.match(MAIN_CSS, /#panel-domain-check \{ max-width: 880px/);
+    assert.doesNotMatch(MAIN_CSS, /#panel-domain-check \.panel-body/);
     assert.match(MAIN_CSS, /\.tab-panel > \.panel-actions\.sticky \{[^}]*width: calc\(100% \+ 2 \* var\(--space-6\)\)/);
   });
 });
