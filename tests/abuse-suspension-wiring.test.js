@@ -234,6 +234,11 @@ describe('Abuse Suspension auto password check', () => {
     assert.match(validate, /label: 'Password changed after suspension \(must be Yes\)'/);
   });
 
+  it('wraps status rows instead of overflowing narrow cards', () => {
+    assert.match(MAIN_CSS, /\.pwd-check-row \{[^}]*flex-wrap: wrap/);
+    assert.match(MAIN_CSS, /\.pwd-check-acct \{[^}]*min-width: 0/);
+  });
+
   it('kicks off password checks before validating on Generate', () => {
     const generate = sliceBetween(APP_JS, 'function generateAbuseSuspend()', 'function clearAbuseSuspend(opts)');
     const queueAt = generate.indexOf('queuePasswordChecks()');
