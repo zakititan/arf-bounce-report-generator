@@ -32,7 +32,7 @@ describe('sidebar shell markup', () => {
     }
     assert.match(sidebar, /id="ext-download-btn"/);
     assert.match(sidebar, /id="clear-all-btn"/);
-    assert.match(sidebar, /data-theme-toggle/);
+    assert.doesNotMatch(sidebar, /data-theme-toggle/);
     assert.match(sidebar, /class="logo-text"/);
   });
 
@@ -50,8 +50,8 @@ describe('sidebar shell markup', () => {
 });
 
 describe('sidebar layout CSS', () => {
-  it('defines the sidebar surface token for both themes', () => {
-    assert.ok((MAIN_CSS.match(/--sidebar-bg/g) || []).length >= 2, 'expected --sidebar-bg in light and dark blocks');
+  it('defines the sidebar surface token', () => {
+    assert.ok((MAIN_CSS.match(/--sidebar-bg/g) || []).length >= 2, 'expected --sidebar-bg definition and use');
     assert.match(MAIN_CSS, /\.sidebar \{/);
   });
 
@@ -67,7 +67,7 @@ describe('sidebar layout CSS', () => {
   });
 
   it('cache-busts the stylesheet by app version so CSS updates cannot go stale', () => {
-    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.26"/);
+    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.27"/);
   });
 });
 

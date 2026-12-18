@@ -18,7 +18,7 @@ import { fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx,
 import { escapeHtml as _escapeHtml, sanitiseDomainInput as _sanitiseDomainInput, sanitiseAccountInput as _sanitiseAccountInput, parseCsvRow as _parseCsvRow, shouldFinishUnsuspendTracking, completeUnsuspendResults, matchesUnsuspendRequest, matchesRequest,   consumePendingRequest, registerPendingRequest, screenshotAcceptCount, isAcceptableScreenshotSize, MAX_SCREENSHOT_BYTES, createUnsuspendRequestId, createRequestId, createRequestContextKey, isAllowedWebAppOrigin, validateExtensionResult, validateUnsuspendOutcome, validateAccountIdentifier, parseAccountList, resolveDirectUnsuspendReason, classifyPasswordCheckPill, classifyTwoFactorPill, isSafeJiraUrl, selectRecheckAccounts, shouldShowRecheckButton, classifyDomainCheck, summariseDomainChecks, adRegionParam } from './pure.js';
 import { buildUnsuspendAccounts, buildPasswordCheckAccounts, cleanSheetReason, getSheetReportType, getDirectSheetReportType, parseJiraSummaryAccounts, truncateSheetText } from './report-actions.js';
 import {
-  showToast, showToastLink, initThemeToggle,
+  showToast, showToastLink,
   clearFieldErrors, showValidationErrors,
   handleDragOver, handleDragLeave,
   handleCsvDragOver, handleCsvDragLeave,
@@ -164,7 +164,7 @@ function setTabGenerated(prefix, value) {
 
 // ── Init ──────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  initThemeToggle();
+  // Dark-only console theme: no toggle to initialise.
   initTabs();
   initKeyboardShortcuts();
   initDomainInputs();

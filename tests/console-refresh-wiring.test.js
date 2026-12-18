@@ -1,0 +1,50 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+
+// MX1 console refresh (dark-only): single dark token set, no light theme or
+// theme toggle, console sidebar width/accent, per-panel breadcrumb eyebrows,
+// stylesheet cache-bust bumped with the app version. Asserted statically.
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const read = (...parts) => readFileSync(join(root, ...parts), 'utf8');
+const INDEX_HTML = read('index.html');
+const APP_JS = read('scripts', 'app.js');
+const UI_JS = read('scripts', 'ui.js');
+const MAIN_CSS = read('styles', 'main.css');
+
+describe('dark-only console theme', () => {
+  it('removes the theme toggle and head theme-init script', () => {
+    assert.doesNotMatch(INDEX_HTML, /data-theme-toggle/);
+    assert.doesNotMatch(INDEX_HTML, /localStorage\.getItem\('theme'\)/);
+    assert.doesNotMatch(APP_JS, /initThemeToggle/);
+    assert.doesNotMatch(UI_JS, /function initThemeToggle/);
+  });
+
+  it('has a single dark token set with the console palette', () => {
+    assert.match(MAIN_CSS, /--color-bg: #07090c/);
+    assert.match(MAIN_CSS, /--console-accent: #38bdf8/);
+    assert.doesNotMatch(MAIN_CSS, /\[data-theme="light"\]/);
+    assert.doesNotMatch(MAIN_CSS, /prefers-color-scheme: light/);
+  });
+
+  it('cache-busts the stylesheet and chips the app version at 4.27', () => {
+    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.27"/);
+    assert.match(INDEX_HTML, /<span class="version-chip" title="App version">v4\.27<\/span>/);
+  });
+});
+
+describe('console sidebar and breadcrumbs', () => {
+  it('sizes the sidebar to the console rail width', () => {
+    assert.match(MAIN_CSS, /\.sidebar \{[^}]*width: 196px/);
+  });
+
+  it('gives every panel a mono breadcrumb eyebrow', () => {
+    for (const crumb of ['ARF', 'BOUNCE', 'IP-SPIKE', 'ABUSE-SUSPENSION', 'DIRECT', 'DOMAIN-CHECK']) {
+      assert.match(INDEX_HTML, new RegExp('REPORT-GEN / PANELS / ' + crumb), 'missing crumb ' + crumb);
+    }
+    assert.match(MAIN_CSS, /\.panel-crumb \{/);
+  });
+});

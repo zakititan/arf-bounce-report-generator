@@ -18,7 +18,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Scannable output actions** — Create TAE JIRA (ticket icon), Unsuspend (unlock icon), and Log to Sheet (table icon) buttons carry distinct icons across all panels
 - **Keyboard shortcut** — `Ctrl`/`Cmd` + `Enter` generates the report for whichever panel is currently active
 - **Confirm before clear** — clearing any panel requires confirmation to prevent accidental data loss
-- **Clear all panels** — a "Clear all" button in the top-right header (next to the theme toggle) wipes ARF, Bounce, IP Spike, Abuse Suspension, and Direct Unsuspend in one go behind a single confirmation
+- **Clear all panels** — a "Clear all" button in the sidebar footer wipes ARF, Bounce, IP Spike, Abuse Suspension, and Direct Unsuspend in one go behind a single confirmation
 
 ### Domain Lookup
 - **Auto WHOIS lookup** — fetches domain creation date and age via RDAP (Registration Data Access Protocol); falls back to [whoisjson.com](https://whoisjson.com) if RDAP fails
@@ -48,9 +48,9 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Email → domain sanitisation** — pasting or typing a full email address (`user@example.com`) in the domain field automatically strips the local-part to `example.com`; also strips `http(s)://`, trailing paths, and ports
 - **Account field sanitisation** — the Account field sanitises pasted input: domain-like values get HTML/protocol stripping and control char removal; email addresses (containing `@`) pass through untouched; rewriting only happens when the value actually changes and the caret position is preserved while typing
 - **Auto-lookup on paste** — pasting a domain or email into either panel's domain field automatically fires the WHOIS/Website/DKIM lookup without needing to click the Lookup button
-- **Dark / Light theme** — respects system preference with a manual toggle; preference is persisted to `localStorage` with a smooth 250ms crossfade transition; the login page honours the persisted theme too (no white flash for dark-mode users) and now has its own toggle
-- **Native-control theming** — `color-scheme` is declared per theme so select dropdowns, number spinners, autofill, and scrollbars render correctly in dark mode; scrollbars and text selection are themed to match the accent
-- **Theme-colored browser chrome** — `<meta name="theme-color">` variants keep mobile browser UI in sync with light/dark
+- **Dark console theme** — single dark token set (no light theme or toggle; the login page matches); the stylesheet URL is cache-busted by app version (`?v=`) so CSS updates can't go stale in preview or production
+- **Native-control theming** — `color-scheme: dark` is declared so select dropdowns, number spinners, autofill, and scrollbars render correctly; scrollbars and text selection are themed to match the accent
+- **Theme-colored browser chrome** — a single `<meta name="theme-color">` (`#07090c`) matches the console background on mobile
 - **Draft autosave** — form inputs, selects, textareas, and assurance/suboption toggle states are saved per-panel to `localStorage` (`rg_draft_*`, debounced 300ms) and restored on refresh, including conditional-field visibility; wiped by the Clear button; screenshots/CSV files are intentionally excluded
 - **Region chip** — a small NA/EU pill appears beside each Account field once MX-based region detection runs, making the automation's region decision visible
 - **Form ergonomics** — required-field completion counter (`4/7` chip, turns green when complete) in each generate bar; single-line inputs capped at a readable width; auto-growing "Other assurance" note field; long filenames/error summaries ellipsize instead of overflowing
@@ -230,7 +230,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Custom event architecture** — region detection dispatches a `regionchange` event on the account input to re-trigger link updaters without causing infinite loops
 
 ### Testing
-- **838 unit tests across 33 files** - covers `sanitiseDomain` (39 edge cases), `checkRateLimit`/`classifyFetchError`/token helpers, website-check helpers, `withMiddleware` CORS/rate-limit middleware, `safeEqual` (10 cases), `createCache` (8 cases including TTL expiry and pruning), `getClientIp` (6 cases), `rateLimitInMemory` (6 cases), pure functions `escapeHtml`/`parseCsvRow`/`sanitiseDomainInput`/`sanitiseAccountInput`/`describeReason`/`parseAgeToDays` plus pending-request TTL eviction, screenshot cap arithmetic, and typed extension-error validation, website-check-helpers (10 cases), RDAP response parsing (12 cases), DKIM lookup and config (18 cases), API fetch wrappers (15 cases), MX region detection (11 cases), extension `rg-lib` (~100 assertions), background timeout/unsuspend flows, auth redirects, extension-package verification, bridge messaging, Abuse Desk helpers, and Partner Panel helpers
+- **843 unit tests across 34 files** - covers `sanitiseDomain` (39 edge cases), `checkRateLimit`/`classifyFetchError`/token helpers, website-check helpers, `withMiddleware` CORS/rate-limit middleware, `safeEqual` (10 cases), `createCache` (8 cases including TTL expiry and pruning), `getClientIp` (6 cases), `rateLimitInMemory` (6 cases), pure functions `escapeHtml`/`parseCsvRow`/`sanitiseDomainInput`/`sanitiseAccountInput`/`describeReason`/`parseAgeToDays` plus pending-request TTL eviction, screenshot cap arithmetic, and typed extension-error validation, website-check-helpers (10 cases), RDAP response parsing (12 cases), DKIM lookup and config (18 cases), API fetch wrappers (15 cases), MX region detection (11 cases), extension `rg-lib` (~100 assertions), background timeout/unsuspend flows, auth redirects, extension-package verification, bridge messaging, Abuse Desk helpers, and Partner Panel helpers
 - **rg-lib.test.js** — unit tests for the extension's shared logic module: `analyzeHistory` (suspension/password-change matching incl. "Unsuspended" exclusion and case-insensitivity), `buildJiraIssueBody` (project/type/priority IDs, per-panel labels, conditional Zendesk field), `extractImagesRegex` (base64 extraction, alt-derived filenames, fallbacks), `buildFallbackJiraUrl` (param correctness + 2000-char description truncation), `isReasonFresh` (90s TTL boundary conditions), plus `capInlineImages` (count/per-image/total caps), `matchesActiveStatus` (word-boundary, rejects `inactive`), `createPendingMap` (request-keyed async slots), `discoverDoneTransitionId` (Done-over-Closed preference), `isValidJiraCreatePayload`, `buildBulkSummary` (dedupe), per-account reason keys, Apps Script URL allowlisting, storage janitor (`findStaleStorageKeys`), the fallback-HTML size gate, JIRA issue-key extraction (`extractJiraIssueKey`) and description message validation
 - **Config integrity checks** — all keyword/pattern arrays are verified at test time for empty strings and lowercase consistency
 - **Pure function extraction** — `escapeHtml`, `parseCsvRow`, `sanitiseDomainInput`, `sanitiseAccountInput` extracted to `scripts/pure.js` for testability; `app.js` re-exports from there; the extension equivalent lives in `extension/rg-lib.js`
@@ -258,7 +258,7 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
 - **Session expiry handling** — the frontend API wrapper redirects to the login page on any HTTP 401, so an expired 8-hour session never leaves users staring at failed lookups
 
 ### Code Quality & Performance
-- **No theme flash** — inline `<script>` in `<head>` sets dark theme before first paint, preventing flash on dark-mode systems
+- **Dark-only, no flash** — the single dark token set is the only theme, so first paint is always the console theme with no init script needed
 - **Regex constants** — frequently used regexes (`LOCAL_TLD_RE`, `HTML_TAG_RE`, `WHITESPACE_RE`) are module-level constants, not recreated per call
 - **Drag event caching** — `getElementById` results are cached in a `Map` instead of queried on every ~60Hz drag event
 - **Shared utilities** — `safeEqual()`, `getClientIp()`, `escapeHtml()` extracted into reusable helpers; `renderReportOutput()` and `clearPanel()` deduplicate generate/clear logic across ARF and Bounce
@@ -312,9 +312,9 @@ A lightweight, zero-dependency internal tool for generating structured ARF (Abus
  │   ├── api.js                      # Frontend API helpers (fetchWhois, fetchWebsiteCheck, fetchDkimCheck, lookupMx, fetchLaravelCheck, fetchXmlrpcCheck, fetchWordPressCheck — throws on non-2xx)
  │   ├── auth.js                     # Safe login-redirect helpers (internal-path only)
  │   ├── report-actions.js           # Report action payload shaping (unsuspend account lists, sheet report types/reason cleaning)
-│   └── ui.js                       # UI helpers (showToast with types, theme toggle with transition, stepper, age colors, validation display, drag-and-drop)
+│   └── ui.js                       # UI helpers (showToast with types, stepper, age colors, validation display, drag-and-drop)
 ├── styles/
-│   └── main.css                    # All styles (light/dark theme tokens, layout, stepper, skeleton shimmer, toast types, extension modal, responsive)
+│   └── main.css                    # All styles (dark console tokens, sidebar/section-card layout, stepper, skeleton shimmer, toast types, extension modal, responsive)
 ├── extension/                      # Chrome extension (Manifest V3) for JIRA integration, Abuse Desk automation, and Google Sheets logging
   │   ├── manifest.json               # Extension config: v4.26, permissions, ES-module service worker, content scripts for webapp, JIRA, Abuse Desk, and Partner Panel
  │   ├── rg-lib.js                   # Shared pure logic (ESM): history analysis, JIRA body builder, image extraction + caps, fallback URL builder, reason-TTL check, per-account reason keys, transition discovery, pending-map, storage janitor — imported by the service worker and unit-tested

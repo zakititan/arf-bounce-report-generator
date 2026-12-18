@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,47 +10,22 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --color-bg: #f6f7f9; --color-surface: #ffffff;
-  --color-border: #dfe3ea; --color-divider: #e6e8ee;
-  --color-text: #111827; --color-text-muted: #4b5563; --color-text-faint: #6b7280;
-  --color-text-inverse: #ffffff;
-  --color-primary: #1d4ed8; --color-primary-hover: #1e3a8a;
-  --color-error: #dc2626;
+  color-scheme: dark;
+  --color-bg: #07090c; --color-surface: #0d1015;
+  --color-border: #243044; --color-divider: #1b2230;
+  --color-text: #dbe4f0; --color-text-muted: #8a97a8; --color-text-faint: #5b6b7f;
+  --color-text-inverse: #101114;
+  --color-primary: #0284c7; --color-primary-hover: #38bdf8;
+  --color-error: #f87171;
   --color-on-primary: #ffffff;
   --radius-md: 0.5rem; --radius-lg: 0.625rem; --radius-xl: 1rem;
-  --shadow-sm: 0 1px 2px rgb(16 24 40 / 0.06);
-  --shadow-md: 0 1px 3px rgb(16 24 40 / 0.07), 0 8px 24px -10px rgb(16 24 40 / 0.12);
-  --shadow-lg: 0 4px 8px -2px rgb(16 24 40 / 0.08), 0 20px 48px -12px rgb(16 24 40 / 0.18);
+  --shadow-sm: 0 1px 2px rgb(0 0 0/.35);
+  --shadow-md: 0 1px 3px rgb(0 0 0/.35), 0 8px 28px -10px rgb(0 0 0/.45);
+  --shadow-lg: 0 4px 8px -2px rgb(0 0 0/.40), 0 24px 56px -12px rgb(0 0 0/.55);
   --font-body: 'Inter', system-ui, sans-serif;
   --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem;
   --space-5: 1.25rem; --space-6: 1.5rem; --space-8: 2rem;
   --text-xs: 0.8rem; --text-sm: 0.9rem; --text-base: 1rem; --text-lg: 1.25rem;
-}
-[data-theme="dark"] {
-  --color-bg:#0b0c0e; --color-surface:#15171a;
-  --color-border:#2c3036; --color-divider:#22252a;
-  --color-text:#f4f5f6; --color-text-muted:#9ba1aa; --color-text-faint:#737a85;
-  --color-text-inverse:#101114;
-  --color-primary:#93c5fd; --color-primary-hover:#3b82f6;
-  --color-error:#f87171;
-  --color-on-primary:#172554;
-  --shadow-sm:0 1px 2px rgb(0 0 0/.35);
-  --shadow-md:0 1px 3px rgb(0 0 0/.35), 0 8px 28px -10px rgb(0 0 0/.45);
-  --shadow-lg:0 4px 8px -2px rgb(0 0 0/.40), 0 24px 56px -12px rgb(0 0 0/.55);
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --color-bg:#0b0c0e; --color-surface:#15171a;
-    --color-border:#2c3036; --color-divider:#22252a;
-    --color-text:#f4f5f6; --color-text-muted:#9ba1aa; --color-text-faint:#737a85;
-    --color-text-inverse:#101114;
-    --color-primary:#93c5fd; --color-primary-hover:#3b82f6;
-    --color-error:#f87171;
-  --color-on-primary:#172554;
-    --shadow-sm:0 1px 2px rgb(0 0 0/.35);
-    --shadow-md:0 1px 3px rgb(0 0 0/.35), 0 8px 28px -10px rgb(0 0 0/.45);
-    --shadow-lg:0 4px 8px -2px rgb(0 0 0/.40), 0 24px 56px -12px rgb(0 0 0/.55);
-  }
 }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-font-smoothing: antialiased; }
@@ -61,11 +36,6 @@ body {
   padding: var(--space-4);
 }
 body::before { content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, color-mix(in srgb, var(--color-primary) 9%, transparent), transparent 70%),
-    radial-gradient(ellipse 36% 32% at 84% -6%, color-mix(in srgb, var(--color-primary) 6%, transparent), transparent 72%);
-}
-[data-theme="dark"] body::before {
   background:
     radial-gradient(ellipse 46% 40% at 10% 108%, color-mix(in srgb, var(--color-primary) 11%, transparent), transparent 70%),
     radial-gradient(ellipse 42% 40% at 90% -10%, color-mix(in srgb, var(--color-primary) 13%, transparent), transparent 70%),
@@ -97,8 +67,7 @@ input[type="password"], input[type="text"] {
   box-shadow: var(--shadow-sm);
   transition: border-color 160ms ease, box-shadow 160ms ease;
 }
-[data-theme="dark"] input[type="password"], [data-theme="dark"] input[type="text"] { background: var(--color-bg); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) input[type="password"], :root:not([data-theme="light"]) input[type="text"] { background: var(--color-bg); } }
+input[type="password"], input[type="text"] { background: var(--color-bg); }
 input:focus {
   outline: none; border-color: var(--color-primary);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 15%, transparent);
@@ -109,9 +78,6 @@ input:focus {
   display: flex; align-items: center;
 }
 .toggle-pw:hover { color: var(--color-text-muted); }
-
-.theme-toggle { position: fixed; top: var(--space-3); right: var(--space-3); width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; background: none; border: none; color: var(--color-text-muted); border-radius: var(--radius-md); cursor: pointer; }
-.theme-toggle:hover { background: var(--color-divider); color: var(--color-text); }
 
 .btn-submit {
   width: 100%; padding: var(--space-3); border-radius: var(--radius-lg);
@@ -137,9 +103,6 @@ input:focus {
 </style>
 </head>
 <body>
-<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"></svg>
-</button>
 <div class="card">
   <div class="card-header">
     <svg class="logo-icon" viewBox="0 0 40 40" fill="none">
@@ -187,37 +150,6 @@ input:focus {
     }).join('');
     return '<svg' + attrs + '>' + inner + '</svg>';
   };
-})();
-
-(function(){
-  var stored = null;
-  try { stored = localStorage.getItem('theme'); } catch {}
-  var dark = stored === 'dark' || (!stored && matchMedia('(prefers-color-scheme:dark)').matches);
-  if (dark) {
-    document.documentElement.setAttribute('data-theme','dark');
-  }
-
-  var MOON = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
-  var SUN = '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>';
-
-  function setIcon(dark) {
-    var svg = document.querySelector('#theme-toggle svg');
-    if (!svg) return;
-    svg.innerHTML = dark ? SUN : MOON;
-    var btn = document.getElementById('theme-toggle');
-    if (btn) btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-  }
-  setIcon(dark);
-
-  var toggleBtn = document.getElementById('theme-toggle');
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', function () {
-      var t = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-      document.documentElement.setAttribute('data-theme', t);
-      try { localStorage.setItem('theme', t); } catch {}
-      setIcon(t === 'dark');
-    });
-  }
 })();
 
 function togglePw() {
