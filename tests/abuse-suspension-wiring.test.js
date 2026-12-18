@@ -33,7 +33,7 @@ function sliceBetween(text, startMarker, endMarker) {
 
 describe('Abuse Suspension panel markup', () => {
   it('has a tab and title under the new name', () => {
-    assert.match(INDEX_HTML, /data-tab="abuse-suspension"[^>]*>(?:<span class="tab-label">)?Abuse Suspension(?:<\/span>)?<\/button>/);
+    assert.match(INDEX_HTML, /data-tab="abuse-suspension"[^>]*>(?:<span class="tab-label"(?: [^>]*)?>)?Abuse Suspension(?:<\/span>)?<\/button>/);
     assert.match(INDEX_HTML, /id="panel-abuse-suspension" class="tab-panel"/);
     assert.match(INDEX_HTML, /id="abusesuspend-title">Abuse Suspension<\/h2>/);
   });
@@ -41,7 +41,7 @@ describe('Abuse Suspension panel markup', () => {
   it('has Bounce-style other-blocked fields', () => {
     const panel = sliceBetween(INDEX_HTML, 'id="panel-abuse-suspension"', '<!-- DIRECT UNSUSPEND PANEL');
     assert.match(panel, /<label for="abusesuspend-other-blocked">Other Blocked Email in Domain\?<span class="req">\*<\/span><\/label>/);
-    assert.match(panel, /id="abusesuspend-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="abusesuspend"/);
+    assert.match(panel, /id="abusesuspend-other-blocked"[^>]*aria-required="true"[^>]*data-action="toggle-other-blocked"[^>]*data-panel="abusesuspend"/);
     assert.match(panel, /id="abusesuspend-other-blocked-detail-wrap"/);
     assert.match(panel, /<label for="abusesuspend-other-blocked-detail">Blocked Email Account\(s\) in Same Domain<span class="req">\*<\/span><\/label>/);
     assert.match(panel, /id="abusesuspend-other-blocked-detail" placeholder=/);

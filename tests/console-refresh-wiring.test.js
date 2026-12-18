@@ -59,3 +59,38 @@ describe('console sidebar and breadcrumbs', () => {
     assert.match(MAIN_CSS, /\.panel-crumb \{/);
   });
 });
+
+describe('MX1 console identity details', () => {
+  it('uses the RG_ wordmark and lowercase square-marked cyan-active nav', () => {
+    assert.match(INDEX_HTML, /<span class="logo-text">RG_<\/span>/);
+    assert.match(MAIN_CSS, /\.tab-btn \{[^}]*text-transform: lowercase/);
+    assert.match(MAIN_CSS, /\.sidebar-nav \.tab-btn::before \{[^}]*border-radius: 2px/);
+    assert.match(MAIN_CSS, /\.sidebar-nav \.tab-btn\.active \{[^}]*var\(--console-accent\)/);
+  });
+
+  it('rolls DM Mono through the remaining label and button classes', () => {
+    assert.match(MAIN_CSS, /\.domain-lookup-wrap label[^{]*\{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.btn-lookup[^{]*\{[^}]*font-family: var\(--font-mono\)/);
+  });
+
+  it('uses compact flat fields and the 10px radius token', () => {
+    assert.match(MAIN_CSS, /--color-surface-2: #12202e/);
+    assert.match(MAIN_CSS, /--radius-xl: 0\.625rem/);
+    assert.match(MAIN_CSS, /input\[type="text"\][^}]*min-height: 34px/);
+    assert.match(MAIN_CSS, /\.panel \{[^}]*box-shadow: none/);
+  });
+
+  it('abbreviates slim-rail labels via data-abbr instead of hiding them', () => {
+    assert.match(INDEX_HTML, /data-abbr="ABUSE"/);
+    assert.match(MAIN_CSS, /attr\(data-abbr\)/);
+  });
+
+  it('uses segmented Yes/No controls synced to hidden selects', () => {
+    assert.match(INDEX_HTML, /data-seg-for="bounce-other-blocked"/);
+    assert.match(INDEX_HTML, /data-seg-for="abusesuspend-other-blocked"/);
+    assert.match(INDEX_HTML, /data-seg-for="ipspike-other-blocked"/);
+    assert.match(APP_JS, /function initSegYnControls\(\)/);
+    assert.match(APP_JS, /function syncSegYnGroup\(prefix\)/);
+    assert.match(MAIN_CSS, /\.seg-yn \{/);
+  });
+});

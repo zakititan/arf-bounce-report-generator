@@ -28,15 +28,15 @@
         <circle cx="24" cy="9" r="4" fill="var(--color-primary)"/>
         <path d="M22.5 9l1 1 2-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <span class="logo-text">Report Generator</span>
+      <span class="logo-text">RG_</span>
     </div>
     <nav class="tab-bar sidebar-nav" role="tablist" aria-label="Report Panels">
-      <button class="tab-btn active" role="tab" data-tab="arf" aria-controls="panel-arf" aria-selected="true"><span class="tab-label">ARF</span></button>
-      <button class="tab-btn" role="tab" data-tab="bounce" aria-controls="panel-bounce" aria-selected="false"><span class="tab-label">Bounce</span></button>
-      <button class="tab-btn" role="tab" data-tab="ip-spike" aria-controls="panel-ip-spike" aria-selected="false"><span class="tab-label">IP Spike</span></button>
-      <button class="tab-btn" role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension" aria-selected="false"><span class="tab-label">Abuse Suspension</span></button>
-      <button class="tab-btn" role="tab" data-tab="direct" aria-controls="panel-direct" aria-selected="false"><span class="tab-label">Direct Unsuspend</span></button>
-      <button class="tab-btn" role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false"><span class="tab-label">Domain Check</span></button>
+      <button class="tab-btn active" role="tab" data-tab="arf" aria-controls="panel-arf" aria-selected="true"><span class="tab-label" data-abbr="ARF">ARF</span></button>
+      <button class="tab-btn" role="tab" data-tab="bounce" aria-controls="panel-bounce" aria-selected="false"><span class="tab-label" data-abbr="BNCE">Bounce</span></button>
+      <button class="tab-btn" role="tab" data-tab="ip-spike" aria-controls="panel-ip-spike" aria-selected="false"><span class="tab-label" data-abbr="IP">IP Spike</span></button>
+      <button class="tab-btn" role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension" aria-selected="false"><span class="tab-label" data-abbr="ABUSE">Abuse Suspension</span></button>
+      <button class="tab-btn" role="tab" data-tab="direct" aria-controls="panel-direct" aria-selected="false"><span class="tab-label" data-abbr="DIR">Direct Unsuspend</span></button>
+      <button class="tab-btn" role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false"><span class="tab-label" data-abbr="DOM">Domain Check</span></button>
     </nav>
     <div class="sidebar-foot">
       <!-- Extension download button -->
@@ -313,7 +313,11 @@
         <div class="field-row">
           <div class="field">
             <label for="bounce-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-            <select id="bounce-other-blocked" aria-required="true" data-action="toggle-other-blocked"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+            <select id="bounce-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+            <div class="seg-yn" data-seg-for="bounce-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+              <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+              <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
+            </div>
           </div>
           <div class="field">
             <label for="bounce-website">Valid Website?<span class="req">*</span></label>
@@ -472,7 +476,11 @@
         </div>
         <div class="field">
           <label for="ipspike-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-          <select id="ipspike-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="ipspike"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <select id="ipspike-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked" data-panel="ipspike"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <div class="seg-yn" data-seg-for="ipspike-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+            <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+            <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
+          </div>
         </div>
         <div class="conditional-field" id="ipspike-other-blocked-detail-wrap">
           <label for="ipspike-other-blocked-detail">Blocked Email Account(s) in Same Domain<span class="req">*</span></label>
@@ -570,7 +578,11 @@
         </div>
         <div class="field">
           <label for="abusesuspend-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-          <select id="abusesuspend-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="abusesuspend"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <select id="abusesuspend-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked" data-panel="abusesuspend"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <div class="seg-yn" data-seg-for="abusesuspend-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+            <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+            <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
+          </div>
         </div>
         <div class="conditional-field" id="abusesuspend-other-blocked-detail-wrap">
           <label for="abusesuspend-other-blocked-detail">Blocked Email Account(s) in Same Domain<span class="req">*</span></label>

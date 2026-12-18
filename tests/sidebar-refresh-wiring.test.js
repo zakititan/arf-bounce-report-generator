@@ -56,7 +56,7 @@ describe('sidebar layout CSS', () => {
   });
 
   it('widens panels and grids panel bodies on wide screens', () => {
-    assert.match(MAIN_CSS, /\.panel \{[^}]*max-width: 1240px/);
+    assert.match(MAIN_CSS, /\.panel \{[^}]*max-width: 1280px/);
     assert.match(MAIN_CSS, /@media \(min-width: 1101px\)/);
     assert.match(MAIN_CSS, /grid-template-columns: 1\.15fr 1fr/);
   });

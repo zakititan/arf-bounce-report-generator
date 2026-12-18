@@ -1726,7 +1726,36 @@ function toggleOtherBlockedField(val, prefix = 'bounce') {
   if (!wrap) return;
   if (val === 'Yes') wrap.classList.add('visible');
   else { wrap.classList.remove('visible'); document.getElementById(prefix + '-other-blocked-detail').value = ''; }
+  syncSegYnGroup(prefix);
 }
+
+function syncSegYnGroup(prefix) {
+  const select = document.getElementById(prefix + '-other-blocked');
+  if (!select) return;
+  const group = document.querySelector('[data-seg-for="' + select.id + '"]');
+  if (!group) return;
+  group.querySelectorAll('.seg-yn-btn').forEach(btn => {
+    const on = btn.dataset.segValue === select.value;
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function initSegYnControls() {
+  document.querySelectorAll('.seg-yn[data-seg-for]').forEach(group => {
+    const select = document.getElementById(group.dataset.segFor);
+    if (!select) return;
+    group.querySelectorAll('.seg-yn-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        select.value = btn.dataset.segValue;
+        select.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+    select.addEventListener('change', () => syncSegYnGroup(select.id.replace(/-other-blocked$/, '')));
+    syncSegYnGroup(select.id.replace(/-other-blocked$/, ''));
+  });
+}
+initSegYnControls();
 
 // Filling either panel's other-blocked detail auto-runs password checks for
 // the newly listed mailboxes (debounced so typing doesn't open Partner Panel
