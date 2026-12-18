@@ -310,19 +310,12 @@
             </button>
           </div>
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="bounce-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-            <select id="bounce-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
-            <div class="seg-yn" data-seg-for="bounce-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
-              <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
-              <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
-            </div>
-          </div>
-          <div class="field">
-            <label for="bounce-website">Valid Website?<span class="req">*</span></label>
-            <select id="bounce-website" aria-required="true"><option value="">Select...</option><option value="Valid Website">Valid Website</option><option value="No website">No website</option></select>
-            <span class="hint" id="bounce-website-hint"></span>
+        <div class="field">
+          <label for="bounce-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
+          <select id="bounce-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <div class="seg-yn" data-seg-for="bounce-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+            <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+            <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
           </div>
         </div>
         <div class="conditional-field" id="bounce-other-blocked-detail-wrap">
@@ -357,6 +350,11 @@
               <div class="domain-result-row"><span class="domain-result-label">Source</span><span class="domain-result-value" id="bounce-result-source">—</span></div>
             </div>
           </div>
+        </div>
+        <div class="field">
+          <label for="bounce-website">Valid Website?<span class="req">*</span></label>
+          <select id="bounce-website" aria-required="true"><option value="">Select...</option><option value="Valid Website">Valid Website</option><option value="No website">No website</option></select>
+          <span class="hint" id="bounce-website-hint"></span>
         </div>
             </section>
             <section class="section-card">

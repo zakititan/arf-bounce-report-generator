@@ -42,6 +42,15 @@ describe('panel card layout', () => {
     });
   }
 
+  it('gives Bounce other-blocked a full-width field, with Valid Website in the Domain card', () => {
+    const bounce = sliceBetween(INDEX_HTML, 'id="panel-bounce"', 'id="panel-ip-spike"');
+    assert.doesNotMatch(bounce, /field-row[\s\S]{0,200}bounce-other-blocked/);
+    assert.ok(
+      bounce.indexOf('id="bounce-website"') > bounce.indexOf('id="bounce-domain-result"'),
+      'Valid Website should sit in the Domain card after the lookup results'
+    );
+  });
+
   it('keeps Domain Check single-column (no panel-cols)', () => {
     const panel = sliceBetween(INDEX_HTML, 'id="panel-domain-check"', '</section>');
     assert.doesNotMatch(panel, /panel-cols/);
