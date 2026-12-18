@@ -97,6 +97,10 @@
           <div class="stepper-connector" data-before="2"></div>
           <div class="stepper-step" data-step="3"><div class="stepper-dot">3</div><span class="stepper-label">DKIM</span></div>
         </div>
+        <div class="panel-cols">
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Account &amp; Ticket</h3>
         <div class="field">
           <label for="arf-account">Account<span class="req">*</span><span class="region-chip" id="arf-region-chip" hidden></span></label>
           <input type="text" id="arf-account" aria-required="true" placeholder="e.g. user@example.com or example.com">
@@ -113,6 +117,9 @@
           </div>
           <a class="btn btn-secondary btn-tool-link btn-abusedesk" href="https://abusedesk.ops.titan.email/history.html?entity=&region=us-east-1" target="_blank" rel="noopener noreferrer">Check on AD<svg class="ext-arrow" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M7 17L17 7M7 7h10v10"/></svg></a>
         </div>
+            </section>
+            <section class="section-card">
+              <h3 class="section-title">Complaint &amp; Evidence</h3>
         <div class="field-row">
           <div class="field">
             <label for="arf-prev-unblock">Previous Unblock Request?<span class="req">*</span></label>
@@ -138,6 +145,11 @@
           <div class="screenshot-previews" id="arf-previews"></div>
           <span class="hint">Convert email file to .eml to capture this</span>
         </div>
+            </section>
+          </div>
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Domain &amp; Website</h3>
         <!-- Domain Lookup (ARF) -->
         <div class="domain-lookup-wrap">
           <label for="arf-domain-input">Domain Lookup</label>
@@ -167,6 +179,8 @@
           <select id="arf-website" aria-required="true"><option value="">Select...</option><option value="Valid Website">Valid Website</option><option value="No website">No website</option></select>
           <span class="hint" id="arf-website-hint"></span>
         </div>
+            </section>
+            <section class="section-card">
         <div class="assurance-group">
           <span class="assurance-group-label">Assurances</span>
           <span class="assurance-subgroup-label">Email Hygiene</span>
@@ -196,6 +210,9 @@
           </div>
           <div class="screenshot-previews" id="arf-assurance-previews"></div>
           <span class="hint">Screenshot proof of assurances (Mailchimp config, password reset, etc.)</span>
+        </div>
+            </section>
+          </div>
         </div>
         <!-- Validation banner (ARF) -->
         <div class="validation-banner" id="arf-validation-banner" role="alert">
@@ -259,6 +276,10 @@
           <div class="stepper-connector" data-before="2"></div>
           <div class="stepper-step" data-step="3"><div class="stepper-dot">3</div><span class="stepper-label">DKIM</span></div>
         </div>
+        <div class="panel-cols">
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Account &amp; Ticket</h3>
         <div class="field">
           <label for="bounce-account">Account<span class="req">*</span><span class="region-chip" id="bounce-region-chip" hidden></span></label>
           <input type="text" id="bounce-account" aria-required="true" placeholder="e.g. user@example.com or example.com">
@@ -273,6 +294,9 @@
           <label for="bounce-prev-unblock">Previous Unblock Request?<span class="req">*</span></label>
           <select id="bounce-prev-unblock" aria-required="true"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
         </div>
+            </section>
+            <section class="section-card">
+              <h3 class="section-title">Bounce List &amp; Details</h3>
         <!-- CSV Bounce List Upload -->
         <div class="csv-upload-field">
           <label for="bounce-csv-input">Bounce List CSV<span class="req">*</span></label>
@@ -312,6 +336,10 @@
           <input type="text" id="bounce-other-blocked-detail" placeholder="e.g. user@example.com, admin@example.com">
           <span class="hint">List the other blocked email account(s) in this domain</span>
         </div>
+            </section>
+          </div>
+          <div class="panel-col">
+            <section class="section-card">
         <!-- Domain Lookup (Bounce) -->
         <div class="domain-lookup-wrap">
           <label for="bounce-domain-input">Domain Lookup</label>
@@ -336,6 +364,8 @@
             </div>
           </div>
         </div>
+            </section>
+            <section class="section-card">
         <div class="assurance-group">
           <span class="assurance-group-label">Assurances</span>
           <span class="assurance-subgroup-label">Email Hygiene</span>
@@ -375,6 +405,9 @@
           </div>
           <div class="screenshot-previews" id="bounce-assurance-previews"></div>
           <span class="hint">Screenshot proof of assurances (Mailchimp config, password reset, etc.)</span>
+        </div>
+            </section>
+          </div>
         </div>
         <div class="validation-banner" id="bounce-validation-banner" role="alert">
           <div class="validation-banner-title">
@@ -436,6 +469,10 @@
           <div class="stepper-connector" data-before="2"></div>
           <div class="stepper-step" data-step="3"><div class="stepper-dot">3</div><span class="stepper-label">DKIM</span></div>
         </div>
+        <div class="panel-cols">
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Account</h3>
         <div class="field">
           <label for="ipspike-account">Account<span class="req">*</span><span class="region-chip" id="ipspike-region-chip" hidden></span></label>
           <input type="text" id="ipspike-account" aria-required="true" placeholder="e.g. user@example.com or example.com">
@@ -451,6 +488,9 @@
           <input type="text" id="ipspike-other-blocked-detail" placeholder="e.g. user@example.com, admin@example.com">
           <span class="hint">List the other blocked email account(s) in this domain</span>
         </div>
+            </section>
+          </div>
+          <div class="panel-col">
         <!-- Domain Lookup (IP Spike) -->
         <div class="domain-lookup-wrap">
           <label for="ipspike-domain-input">Domain Lookup</label>
@@ -475,6 +515,8 @@
             </div>
           </div>
         </div>
+            <section class="section-card">
+              <h3 class="section-title">Password check</h3>
         <div class="field">
           <label for="ipspike-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
           <div class="pwd-change-row">
@@ -489,6 +531,9 @@
           <div class="partner-result-row"><span class="partner-result-label">Suspension Date</span><span class="partner-result-value" id="ipspike-suspension-date">N/A</span></div>
           <div class="partner-result-row"><span class="partner-result-label">Last Password Changed</span><span class="partner-result-value" id="ipspike-pwd-changed-date">N/A</span></div>
           <div id="ipspike-pwd-check-pills" class="pwd-check-rows"></div>
+        </div>
+            </section>
+          </div>
         </div>
         <div class="action-results" id="ipspike-action-results" hidden>
           <div class="action-result-row" id="ipspike-unsuspend-result" hidden>
@@ -519,6 +564,10 @@
           <div class="stepper-connector" data-before="2"></div>
           <div class="stepper-step" data-step="3"><div class="stepper-dot">3</div><span class="stepper-label">DKIM</span></div>
         </div>
+        <div class="panel-cols">
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Account</h3>
         <div class="field">
           <label for="abusesuspend-account">Account<span class="req">*</span><span class="region-chip" id="abusesuspend-region-chip" hidden></span></label>
           <input type="text" id="abusesuspend-account" aria-required="true" placeholder="e.g. user@example.com or example.com">
@@ -536,6 +585,9 @@
           <input type="text" id="abusesuspend-other-blocked-detail" placeholder="e.g. user@example.com, admin@example.com">
           <span class="hint">List the other blocked email account(s) in this domain</span>
         </div>
+            </section>
+          </div>
+          <div class="panel-col">
         <!-- Domain Lookup (Abuse Suspension) -->
         <div class="domain-lookup-wrap">
           <label for="abusesuspend-domain-input">Domain Lookup</label>
@@ -563,6 +615,8 @@
             </div>
           </div>
         </div>
+            <section class="section-card">
+              <h3 class="section-title">Password &amp; Assurances</h3>
         <!-- Password Changed After Suspension -->
         <div class="field">
           <label for="abusesuspend-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
@@ -601,6 +655,9 @@
             <p class="upload-zone-text">Drag &amp; drop, click, or hover + Ctrl+V to paste virus scan evidence</p>
           </div>
           <div class="screenshot-previews" id="abusesuspend-previews"></div>
+        </div>
+            </section>
+          </div>
         </div>
         <div class="validation-banner" id="abusesuspend-validation-banner" role="alert">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -653,6 +710,10 @@
         <h2 class="panel-title" id="direct-title">Direct Unsuspend</h2>
       </div>
       <div class="panel-body">
+        <div class="panel-cols">
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Ticket &amp; account</h3>
         <div class="field">
           <label for="direct-jira-link">JIRA Link (optional)</label>
           <input type="url" id="direct-jira-link" placeholder="e.g. https://jira.directi.com/browse/TAE-12345">
@@ -668,6 +729,11 @@
           <input type="text" id="direct-reason" placeholder="e.g. Password changed and customer confirmed — leave blank to use the JIRA link">
           <span class="hint">Posted as the Abuse Desk unblock reason. Required when the JIRA link is blank; otherwise the JIRA link is used.</span>
         </div>
+            </section>
+          </div>
+          <div class="panel-col">
+            <section class="section-card">
+              <h3 class="section-title">Domain &amp; suspension</h3>
         <!-- Domain Lookup (Direct) -->
         <div class="domain-lookup-wrap">
           <label for="direct-domain-input">Domain Lookup</label>
@@ -702,6 +768,9 @@
             <span class="action-result-label">Unsuspension</span>
             <span class="verdict-list" id="direct-unsuspend-verdicts"></span>
             <button class="recheck-status-btn" id="direct-recheck-status" hidden>Recheck</button>
+          </div>
+        </div>
+            </section>
           </div>
         </div>
       </div>

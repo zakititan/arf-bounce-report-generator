@@ -241,6 +241,38 @@ a, button, input, select, textarea { transition: color var(--transition-interact
 .panel-title::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: var(--radius-full); margin-right: var(--space-2); vertical-align: middle; background: var(--panel-accent, var(--color-text-faint)); }
 .panel-body { padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-4); }
 
+/* Section-card columns (Option B layout): single column by default
+   (.panel-col uses display:contents so children flow in .panel-body),
+   two-column grid on wide screens. */
+.panel-cols { display: block; min-width: 0; }
+.panel-col { display: contents; }
+.section-card {
+  display: flex; flex-direction: column; gap: var(--space-4);
+  background: var(--color-surface-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+  min-width: 0;
+}
+.section-title {
+  font-size: var(--text-xs); font-weight: 700;
+  letter-spacing: .06em; text-transform: uppercase;
+  color: var(--color-text-muted);
+  margin-bottom: var(--space-3);
+}
+/* Blocks that already carry their own card styling nest borderless in cards */
+.section-card .domain-lookup-wrap,
+.section-card .assurance-group {
+  background: transparent; border: 0; padding: 0; margin: 0;
+}
+@media (min-width: 1101px) {
+  .panel-cols {
+    display: grid; grid-template-columns: 1.15fr 1fr;
+    gap: var(--space-4); align-items: start;
+  }
+  .panel-col { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+}
+
 /* Form fields */
 .field { display: flex; flex-direction: column; gap: var(--space-2); }
 .field label { font-size: var(--text-sm); font-weight: 500; color: var(--color-text-muted); }
@@ -305,7 +337,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 }
 .domain-lookup-wrap label { font-size: var(--text-sm); font-weight: 500; color: var(--color-text-muted); }
 .domain-lookup-row { display: flex; gap: var(--space-2); align-items: stretch; }
-.domain-lookup-row input { flex: 1; }
+.domain-lookup-row input { flex: 1; min-width: 0; }
 .btn-lookup {
   display: inline-flex; align-items: center; gap: var(--space-1);
   padding: var(--space-2) var(--space-4); border-radius: var(--radius-lg);
@@ -652,6 +684,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 /* Read-only diagnostics. Abuse Desk alone decides "suspended"; every other
    check contributes a finding, never the suspension verdict. */
 .panel-subtitle { font-size: var(--text-xs); color: var(--color-text-faint); margin: var(--space-1) 0 0; }
+#panel-domain-check .panel-body { max-width: 880px; }
 .domaincheck-report { border: 1px solid var(--color-border); border-radius: var(--radius-lg); background: var(--color-surface); overflow: hidden; }
 .domaincheck-headline-row { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--color-divider); background: var(--color-surface-2); }
 .domaincheck-label { font-size: var(--text-xs); font-weight: 600; color: var(--color-text-muted); min-width: 88px; }
@@ -715,6 +748,16 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
   backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
   border-radius: 0 0 var(--radius-xl) var(--radius-xl);
   box-shadow: 0 -6px 16px -8px rgb(16 24 40 / 0.12);
+}
+/* Sticky bar bleeds to the panel edges (cancels .tab-content padding) */
+.tab-panel > .panel-actions.sticky {
+  width: calc(100% + 2 * var(--space-6));
+  margin-left: calc(-1 * var(--space-6));
+  background: color-mix(in srgb, var(--color-surface) 92%, transparent);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-radius: 0;
+  box-shadow: 0 -12px 24px -12px rgb(16 24 40 / 0.18);
+  z-index: 20;
 }
 hr { border: none; border-top: 1px solid var(--color-divider); margin: var(--space-2) 0; }
 
@@ -1039,25 +1082,7 @@ html.theme-transitioning, html.theme-transitioning * { transition: background 25
 .sidebar-nav .tab-btn.active::before { opacity: 1; }
 .sidebar-nav .tab-btn[data-generated="true"]::after { margin-left: auto; }
 
-/* Wide screens: two-column panel-body grid (Domain Check stays single-column) */
-@media (min-width: 1101px) {
-  .tab-panel:not(#panel-domain-check) .panel-body:not([id$="-output-section"]) {
-    display: grid; grid-template-columns: 1fr 1fr; align-items: start;
-  }
-  .tab-panel:not(#panel-domain-check) .panel-body:not([id$="-output-section"]) > * { min-width: 0; }
-  .tab-panel .progress-stepper,
-  .tab-panel .field-row,
-  .tab-panel .domain-lookup-wrap,
-  .tab-panel .validation-banner,
-  .tab-panel .assurance-group,
-  .tab-panel .screenshot-field,
-  .tab-panel .csv-upload-field,
-  .tab-panel .partner-panel-results,
-  .tab-panel .conditional-field,
-  .tab-panel .action-results,
-  .tab-panel .field:has(> .assurance-btn-group),
-  .tab-panel .field:has(> .upload-zone) { grid-column: 1 / -1; }
-}
+
 
 /* Medium screens: slim icon rail */
 @media (max-width: 1100px) {
