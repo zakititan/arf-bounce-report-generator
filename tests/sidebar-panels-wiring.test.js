@@ -68,16 +68,17 @@ describe('panel card layout', () => {
 describe('panel card layout CSS', () => {
   it('grids the columns on wide screens and flows single-column below', () => {
     assert.match(MAIN_CSS, /\.panel-cols \{/);
-    assert.match(MAIN_CSS, /grid-template-columns: 1\.15fr 1fr/);
+    assert.match(MAIN_CSS, /grid-template-columns: 1\.4fr 1fr/);
     assert.match(MAIN_CSS, /\.panel-col \{[^}]*display: contents/);
     assert.match(MAIN_CSS, /\.section-card \{[^}]*display: flex/);
     assert.match(MAIN_CSS, /\.section-title \{/);
   });
 
-  it('caps the outer panel card for Domain Check and bleeds the sticky action bar to panel edges', () => {
+  it('caps the outer panel for Domain Check and insets the sticky action bar (mockup generate row)', () => {
     assert.match(MAIN_CSS, /section\.panel:has\(#panel-domain-check\.active\) \{ max-width: 880px/);
     assert.doesNotMatch(MAIN_CSS, /#panel-domain-check \{ max-width/);
     assert.doesNotMatch(MAIN_CSS, /#panel-domain-check \.panel-body/);
-    assert.match(MAIN_CSS, /\.tab-panel > \.panel-actions\.sticky \{[^}]*width: calc\(100% \+ 2 \* var\(--space-6\)\)/);
+    assert.match(MAIN_CSS, /\.tab-panel > \.panel-actions\.sticky \{[^}]*width: auto/);
+    assert.doesNotMatch(MAIN_CSS, /width: calc\(100% \+ 2 \* var\(--space-6\)\)/);
   });
 });

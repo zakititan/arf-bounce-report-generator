@@ -13,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles/main.css?v=4.27">
+<link rel="stylesheet" href="/styles/main.css?v=4.28">
 </head>
 <body>
 <div class="app-shell">
@@ -31,12 +31,12 @@
       <span class="logo-text">RG_</span>
     </div>
     <nav class="tab-bar sidebar-nav" role="tablist" aria-label="Report Panels">
-      <button class="tab-btn active" role="tab" data-tab="arf" aria-controls="panel-arf" aria-selected="true"><span class="tab-label" data-abbr="ARF">ARF</span></button>
-      <button class="tab-btn" role="tab" data-tab="bounce" aria-controls="panel-bounce" aria-selected="false"><span class="tab-label" data-abbr="BNCE">Bounce</span></button>
-      <button class="tab-btn" role="tab" data-tab="ip-spike" aria-controls="panel-ip-spike" aria-selected="false"><span class="tab-label" data-abbr="IP">IP Spike</span></button>
-      <button class="tab-btn" role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension" aria-selected="false"><span class="tab-label" data-abbr="ABUSE">Abuse Suspension</span></button>
-      <button class="tab-btn" role="tab" data-tab="direct" aria-controls="panel-direct" aria-selected="false"><span class="tab-label" data-abbr="DIR">Direct Unsuspend</span></button>
-      <button class="tab-btn" role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false"><span class="tab-label" data-abbr="DOM">Domain Check</span></button>
+      <button class="tab-btn active" role="tab" data-tab="arf" aria-controls="panel-arf" aria-selected="true"><span class="tab-label" data-abbr="ARF">arf</span></button>
+      <button class="tab-btn" role="tab" data-tab="bounce" aria-controls="panel-bounce" aria-selected="false"><span class="tab-label" data-abbr="BNCE">bounce</span></button>
+      <button class="tab-btn" role="tab" data-tab="ip-spike" aria-controls="panel-ip-spike" aria-selected="false"><span class="tab-label" data-abbr="IP">ip-spike</span></button>
+      <button class="tab-btn" role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension" aria-selected="false"><span class="tab-label" data-abbr="ABUSE">abuse-suspension</span></button>
+      <button class="tab-btn" role="tab" data-tab="direct" aria-controls="panel-direct" aria-selected="false"><span class="tab-label" data-abbr="DIR">direct</span></button>
+      <button class="tab-btn" role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false"><span class="tab-label" data-abbr="DOM">domain-check</span></button>
     </nav>
     <div class="sidebar-foot">
       <!-- Extension download button -->
@@ -50,7 +50,7 @@
           <path d="M12 2v13M7 10l5 5 5-5"/>
           <rect x="3" y="17" width="18" height="4" rx="1"/>
         </svg>
-        <span class="ext-btn-label">Extension</span>
+        <span class="ext-btn-label">extension</span>
       </button>
       <button
         class="btn-ghost topbar-btn"
@@ -60,7 +60,7 @@
         title="Clear all panels"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        <span class="ext-btn-label">Clear all</span>
+        <span class="ext-btn-label">clear-all</span>
       </button>
     </div>
   </aside>
@@ -513,7 +513,7 @@
           </div>
         </div>
             <section class="section-card">
-              <h3 class="section-title">Password check</h3>
+              <h3 class="section-title">Password</h3>
         <div class="field">
           <label for="ipspike-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
           <div class="pwd-change-row">
@@ -618,7 +618,7 @@
           </div>
         </div>
             <section class="section-card">
-              <h3 class="section-title">Password &amp; Assurances</h3>
+              <h3 class="section-title">Password</h3>
         <!-- Password Changed After Suspension -->
         <div class="field">
           <label for="abusesuspend-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
@@ -635,9 +635,12 @@
           <div class="partner-result-row"><span class="partner-result-label">Last Password Changed</span><span class="partner-result-value" id="abusesuspend-pwd-changed-date">N/A</span></div>
           <div id="abusesuspend-pwd-check-pills" class="pwd-check-rows"></div>
         </div>
-        <!-- Assurances -->
-        <div class="field">
-          <label>Assurances<span class="req">*</span></label>
+            </section>
+          </div>
+        </div>
+        <div class="panel-bottom-row">
+            <section class="section-card">
+              <h3 class="section-title">Assurances<span class="req">*</span></h3>
           <div class="assurance-btn-group" id="abusesuspend-assurance-btns">
             <button type="button" class="assurance-btn" data-value="Password changed" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false" style="display:none"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Password changed</button>
             <button type="button" class="assurance-btn" data-value="Virus scan shared" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Virus scan shared</button>
@@ -648,18 +651,15 @@
             <label for="abusesuspend-other-text">Other Assurance Details</label>
             <textarea id="abusesuspend-other-text" rows="2" placeholder="Describe additional assurance details..."></textarea>
           </div>
-        </div>
-        <!-- Screenshots (for virus scan evidence) -->
-        <div class="field">
-          <label>Screenshots</label>
+            </section>
+            <section class="section-card">
+              <h3 class="section-title">Screenshots</h3>
           <div class="upload-zone" id="abusesuspend-upload-zone">
             <input type="file" id="abusesuspend-screenshot-input" accept="image/*" multiple aria-label="Upload screenshots">
             <p class="upload-zone-text">Drag &amp; drop, click, or hover + Ctrl+V to paste virus scan evidence</p>
           </div>
           <div class="screenshot-previews" id="abusesuspend-previews"></div>
-        </div>
             </section>
-          </div>
         </div>
         <div class="validation-banner" id="abusesuspend-validation-banner" role="alert">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -826,7 +826,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.342-3.369-1.342-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
       View on GitHub
     </a>
-    <span class="version-chip" title="App version">v4.27</span>
+    <span class="version-chip" title="App version">v4.28</span>
   </footer>
   </div>
 

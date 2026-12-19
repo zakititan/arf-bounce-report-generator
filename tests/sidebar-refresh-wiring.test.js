@@ -56,18 +56,19 @@ describe('sidebar layout CSS', () => {
   });
 
   it('widens panels and grids panel bodies on wide screens', () => {
-    assert.match(MAIN_CSS, /\.panel \{[^}]*max-width: 1280px/);
-    assert.match(MAIN_CSS, /@media \(min-width: 1101px\)/);
-    assert.match(MAIN_CSS, /grid-template-columns: 1\.15fr 1fr/);
+    assert.match(MAIN_CSS, /\.panel \{[^}]*max-width: none/);
+    assert.match(MAIN_CSS, /@media \(min-width: 761px\)/);
+    assert.match(MAIN_CSS, /grid-template-columns: 1\.4fr 1fr/);
   });
 
-  it('slims the rail at medium widths and collapses to a top strip on small screens', () => {
+  it('keeps the labelled sidebar at medium widths and collapses to a top strip on small screens', () => {
     assert.match(MAIN_CSS, /@media \(max-width: 1100px\)/);
+    assert.match(MAIN_CSS, /@media \(max-width: 1100px\)[\s\S]{0,300}width: 168px/);
     assert.match(MAIN_CSS, /@media \(max-width: 760px\)/);
   });
 
   it('cache-busts the stylesheet by app version so CSS updates cannot go stale', () => {
-    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.27"/);
+    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.28"/);
   });
 });
 
