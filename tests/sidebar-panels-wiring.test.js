@@ -56,6 +56,16 @@ describe('panel card layout', () => {
     assert.doesNotMatch(panel, /panel-cols/);
   });
 
+  it('wraps the Domain Check input in a section card like every other panel', () => {
+    const panel = sliceBetween(INDEX_HTML, 'id="panel-domain-check"', 'id="domaincheck-report"');
+    assert.match(panel, /class="section-card"/);
+    assert.match(panel, /class="section-title"/);
+    assert.ok(
+      panel.indexOf('class="section-card"') < panel.indexOf('id="domaincheck-account"'),
+      'Domain Check input should sit inside a section card'
+    );
+  });
+
   it('keeps output sections outside the card columns', () => {
     const panel = sliceBetween(INDEX_HTML, 'id="panel-abuse-suspension"', 'id="panel-direct"');
     assert.ok(
