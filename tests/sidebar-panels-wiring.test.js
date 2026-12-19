@@ -42,9 +42,28 @@ describe('panel card layout', () => {
     });
   }
 
+  it('gives Bounce other-blocked a full-width field, with Valid Website in the Domain card', () => {
+    const bounce = sliceBetween(INDEX_HTML, 'id="panel-bounce"', 'id="panel-ip-spike"');
+    assert.doesNotMatch(bounce, /field-row[\s\S]{0,200}bounce-other-blocked/);
+    assert.ok(
+      bounce.indexOf('id="bounce-website"') > bounce.indexOf('id="bounce-domain-result"'),
+      'Valid Website should sit in the Domain card after the lookup results'
+    );
+  });
+
   it('keeps Domain Check single-column (no panel-cols)', () => {
     const panel = sliceBetween(INDEX_HTML, 'id="panel-domain-check"', '</section>');
     assert.doesNotMatch(panel, /panel-cols/);
+  });
+
+  it('wraps the Domain Check input in a section card like every other panel', () => {
+    const panel = sliceBetween(INDEX_HTML, 'id="panel-domain-check"', 'id="domaincheck-report"');
+    assert.match(panel, /class="section-card"/);
+    assert.match(panel, /class="section-title"/);
+    assert.ok(
+      panel.indexOf('class="section-card"') < panel.indexOf('id="domaincheck-account"'),
+      'Domain Check input should sit inside a section card'
+    );
   });
 
   it('keeps output sections outside the card columns', () => {
@@ -59,16 +78,17 @@ describe('panel card layout', () => {
 describe('panel card layout CSS', () => {
   it('grids the columns on wide screens and flows single-column below', () => {
     assert.match(MAIN_CSS, /\.panel-cols \{/);
-    assert.match(MAIN_CSS, /grid-template-columns: 1\.15fr 1fr/);
+    assert.match(MAIN_CSS, /grid-template-columns: 1\.4fr 1fr/);
     assert.match(MAIN_CSS, /\.panel-col \{[^}]*display: contents/);
     assert.match(MAIN_CSS, /\.section-card \{[^}]*display: flex/);
     assert.match(MAIN_CSS, /\.section-title \{/);
   });
 
-  it('caps the outer panel card for Domain Check and bleeds the sticky action bar to panel edges', () => {
+  it('caps the outer panel for Domain Check and insets the sticky action bar (mockup generate row)', () => {
     assert.match(MAIN_CSS, /section\.panel:has\(#panel-domain-check\.active\) \{ max-width: 880px/);
     assert.doesNotMatch(MAIN_CSS, /#panel-domain-check \{ max-width/);
     assert.doesNotMatch(MAIN_CSS, /#panel-domain-check \.panel-body/);
-    assert.match(MAIN_CSS, /\.tab-panel > \.panel-actions\.sticky \{[^}]*width: calc\(100% \+ 2 \* var\(--space-6\)\)/);
+    assert.match(MAIN_CSS, /\.tab-panel > \.panel-actions\.sticky \{[^}]*width: auto/);
+    assert.doesNotMatch(MAIN_CSS, /width: calc\(100% \+ 2 \* var\(--space-6\)\)/);
   });
 });

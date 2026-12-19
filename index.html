@@ -1,19 +1,10 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f6f7f9">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0b0c0e">
+<meta name="theme-color" content="#07090c">
 <title>ARF &amp; Bounce Report Generator</title>
-<script>
-  (function() {
-    var t = localStorage.getItem('theme');
-    if (t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-      document.documentElement.setAttribute('data-theme', 'dark');
-    }
-  })();
-</script>
 <!-- Vercel Analytics -->
 <script defer src="/_vercel/insights/script.js"></script>
 <!-- Vercel Speed Insights -->
@@ -22,7 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300..700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles/main.css?v=4.26">
+<link rel="stylesheet" href="/styles/main.css?v=4.29">
 </head>
 <body>
 <div class="app-shell">
@@ -37,15 +28,15 @@
         <circle cx="24" cy="9" r="4" fill="var(--color-primary)"/>
         <path d="M22.5 9l1 1 2-2" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
-      <span class="logo-text">Report Generator</span>
+      <span class="logo-text">RG_</span>
     </div>
     <nav class="tab-bar sidebar-nav" role="tablist" aria-label="Report Panels">
-      <button class="tab-btn active" role="tab" data-tab="arf" aria-controls="panel-arf" aria-selected="true"><span class="tab-label">ARF</span></button>
-      <button class="tab-btn" role="tab" data-tab="bounce" aria-controls="panel-bounce" aria-selected="false"><span class="tab-label">Bounce</span></button>
-      <button class="tab-btn" role="tab" data-tab="ip-spike" aria-controls="panel-ip-spike" aria-selected="false"><span class="tab-label">IP Spike</span></button>
-      <button class="tab-btn" role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension" aria-selected="false"><span class="tab-label">Abuse Suspension</span></button>
-      <button class="tab-btn" role="tab" data-tab="direct" aria-controls="panel-direct" aria-selected="false"><span class="tab-label">Direct Unsuspend</span></button>
-      <button class="tab-btn" role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false"><span class="tab-label">Domain Check</span></button>
+      <button class="tab-btn active" role="tab" data-tab="arf" aria-controls="panel-arf" aria-selected="true"><span class="tab-label" data-abbr="ARF">arf</span></button>
+      <button class="tab-btn" role="tab" data-tab="bounce" aria-controls="panel-bounce" aria-selected="false"><span class="tab-label" data-abbr="BNCE">bounce</span></button>
+      <button class="tab-btn" role="tab" data-tab="ip-spike" aria-controls="panel-ip-spike" aria-selected="false"><span class="tab-label" data-abbr="IP">ip-spike</span></button>
+      <button class="tab-btn" role="tab" data-tab="abuse-suspension" aria-controls="panel-abuse-suspension" aria-selected="false"><span class="tab-label" data-abbr="ABUSE">abuse-suspension</span></button>
+      <button class="tab-btn" role="tab" data-tab="direct" aria-controls="panel-direct" aria-selected="false"><span class="tab-label" data-abbr="DIR">direct</span></button>
+      <button class="tab-btn" role="tab" data-tab="domain-check" aria-controls="panel-domain-check" aria-selected="false"><span class="tab-label" data-abbr="DOM">domain-check</span></button>
     </nav>
     <div class="sidebar-foot">
       <!-- Extension download button -->
@@ -59,7 +50,7 @@
           <path d="M12 2v13M7 10l5 5 5-5"/>
           <rect x="3" y="17" width="18" height="4" rx="1"/>
         </svg>
-        <span class="ext-btn-label">Extension</span>
+        <span class="ext-btn-label">extension</span>
       </button>
       <button
         class="btn-ghost topbar-btn"
@@ -69,10 +60,7 @@
         title="Clear all panels"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-        <span class="ext-btn-label">Clear all</span>
-      </button>
-      <button class="theme-toggle btn-ghost" data-theme-toggle aria-label="Toggle dark mode" title="Toggle theme">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span class="ext-btn-label">clear-all</span>
       </button>
     </div>
   </aside>
@@ -87,6 +75,7 @@
     <!-- ARF PANEL -->
     <div id="panel-arf" class="tab-panel active" role="tabpanel" aria-labelledby="arf-title" tabindex="0">
       <div class="panel-header">
+        <div class="panel-crumb">REPORT-GEN / PANELS / ARF</div>
         <h2 class="panel-title" id="arf-title">ARF Complaint Report</h2>
       </div>
       <div class="panel-body">
@@ -266,6 +255,7 @@
     <!-- BOUNCE PANEL -->
     <div id="panel-bounce" class="tab-panel" role="tabpanel" aria-labelledby="bounce-title" tabindex="0">
       <div class="panel-header">
+        <div class="panel-crumb">REPORT-GEN / PANELS / BOUNCE</div>
         <h2 class="panel-title" id="bounce-title">Bounce Report</h2>
       </div>
       <div class="panel-body">
@@ -320,15 +310,12 @@
             </button>
           </div>
         </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="bounce-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-            <select id="bounce-other-blocked" aria-required="true" data-action="toggle-other-blocked"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
-          </div>
-          <div class="field">
-            <label for="bounce-website">Valid Website?<span class="req">*</span></label>
-            <select id="bounce-website" aria-required="true"><option value="">Select...</option><option value="Valid Website">Valid Website</option><option value="No website">No website</option></select>
-            <span class="hint" id="bounce-website-hint"></span>
+        <div class="field">
+          <label for="bounce-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
+          <select id="bounce-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <div class="seg-yn" data-seg-for="bounce-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+            <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+            <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
           </div>
         </div>
         <div class="conditional-field" id="bounce-other-blocked-detail-wrap">
@@ -363,6 +350,11 @@
               <div class="domain-result-row"><span class="domain-result-label">Source</span><span class="domain-result-value" id="bounce-result-source">—</span></div>
             </div>
           </div>
+        </div>
+        <div class="field">
+          <label for="bounce-website">Valid Website?<span class="req">*</span></label>
+          <select id="bounce-website" aria-required="true"><option value="">Select...</option><option value="Valid Website">Valid Website</option><option value="No website">No website</option></select>
+          <span class="hint" id="bounce-website-hint"></span>
         </div>
             </section>
             <section class="section-card">
@@ -459,6 +451,7 @@
     <!-- IP SPIKE PANEL -->
     <div id="panel-ip-spike" class="tab-panel" role="tabpanel" aria-labelledby="ipspike-title" tabindex="0">
       <div class="panel-header">
+        <div class="panel-crumb">REPORT-GEN / PANELS / IP-SPIKE</div>
         <h2 class="panel-title" id="ipspike-title">IP Spike Unsuspend</h2>
       </div>
       <div class="panel-body">
@@ -481,7 +474,11 @@
         </div>
         <div class="field">
           <label for="ipspike-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-          <select id="ipspike-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="ipspike"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <select id="ipspike-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked" data-panel="ipspike"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <div class="seg-yn" data-seg-for="ipspike-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+            <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+            <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
+          </div>
         </div>
         <div class="conditional-field" id="ipspike-other-blocked-detail-wrap">
           <label for="ipspike-other-blocked-detail">Blocked Email Account(s) in Same Domain<span class="req">*</span></label>
@@ -516,7 +513,7 @@
           </div>
         </div>
             <section class="section-card">
-              <h3 class="section-title">Password check</h3>
+              <h3 class="section-title">Password</h3>
         <div class="field">
           <label for="ipspike-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
           <div class="pwd-change-row">
@@ -554,6 +551,7 @@
     <!-- ABUSE SUSPENSION PANEL -->
     <div id="panel-abuse-suspension" class="tab-panel" role="tabpanel" aria-labelledby="abusesuspend-title" tabindex="0">
       <div class="panel-header">
+        <div class="panel-crumb">REPORT-GEN / PANELS / ABUSE-SUSPENSION</div>
         <h2 class="panel-title" id="abusesuspend-title">Abuse Suspension</h2>
       </div>
       <div class="panel-body">
@@ -578,7 +576,11 @@
         </div>
         <div class="field">
           <label for="abusesuspend-other-blocked">Other Blocked Email in Domain?<span class="req">*</span></label>
-          <select id="abusesuspend-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="abusesuspend"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <select id="abusesuspend-other-blocked" class="seg-hidden" aria-required="true" data-action="toggle-other-blocked" data-panel="abusesuspend"><option value="">Select...</option><option value="Yes">Yes</option><option value="No">No</option></select>
+          <div class="seg-yn" data-seg-for="abusesuspend-other-blocked" role="group" aria-label="Other Blocked Email in Domain">
+            <button type="button" class="seg-yn-btn" data-seg-value="Yes">Yes</button>
+            <button type="button" class="seg-yn-btn" data-seg-value="No">No</button>
+          </div>
         </div>
         <div class="conditional-field" id="abusesuspend-other-blocked-detail-wrap">
           <label for="abusesuspend-other-blocked-detail">Blocked Email Account(s) in Same Domain<span class="req">*</span></label>
@@ -616,7 +618,7 @@
           </div>
         </div>
             <section class="section-card">
-              <h3 class="section-title">Password &amp; Assurances</h3>
+              <h3 class="section-title">Password</h3>
         <!-- Password Changed After Suspension -->
         <div class="field">
           <label for="abusesuspend-pwd-changed">Password changed after suspension?<span class="req">*</span></label>
@@ -633,9 +635,12 @@
           <div class="partner-result-row"><span class="partner-result-label">Last Password Changed</span><span class="partner-result-value" id="abusesuspend-pwd-changed-date">N/A</span></div>
           <div id="abusesuspend-pwd-check-pills" class="pwd-check-rows"></div>
         </div>
-        <!-- Assurances -->
-        <div class="field">
-          <label>Assurances<span class="req">*</span></label>
+            </section>
+          </div>
+        </div>
+        <div class="panel-bottom-row">
+            <section class="section-card">
+              <h3 class="section-title">Assurances<span class="req">*</span></h3>
           <div class="assurance-btn-group" id="abusesuspend-assurance-btns">
             <button type="button" class="assurance-btn" data-value="Password changed" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false" style="display:none"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Password changed</button>
             <button type="button" class="assurance-btn" data-value="Virus scan shared" data-action="toggle-assurance" data-panel="abusesuspend" aria-pressed="false"><svg class="check-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Virus scan shared</button>
@@ -646,18 +651,15 @@
             <label for="abusesuspend-other-text">Other Assurance Details</label>
             <textarea id="abusesuspend-other-text" rows="2" placeholder="Describe additional assurance details..."></textarea>
           </div>
-        </div>
-        <!-- Screenshots (for virus scan evidence) -->
-        <div class="field">
-          <label>Screenshots</label>
+            </section>
+            <section class="section-card">
+              <h3 class="section-title">Screenshots</h3>
           <div class="upload-zone" id="abusesuspend-upload-zone">
             <input type="file" id="abusesuspend-screenshot-input" accept="image/*" multiple aria-label="Upload screenshots">
             <p class="upload-zone-text">Drag &amp; drop, click, or hover + Ctrl+V to paste virus scan evidence</p>
           </div>
           <div class="screenshot-previews" id="abusesuspend-previews"></div>
-        </div>
             </section>
-          </div>
         </div>
         <div class="validation-banner" id="abusesuspend-validation-banner" role="alert">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -707,6 +709,7 @@
     <!-- DIRECT UNSUSPEND PANEL -->
     <div id="panel-direct" class="tab-panel" role="tabpanel" aria-labelledby="direct-title" tabindex="0">
       <div class="panel-header">
+        <div class="panel-crumb">REPORT-GEN / PANELS / DIRECT</div>
         <h2 class="panel-title" id="direct-title">Direct Unsuspend</h2>
       </div>
       <div class="panel-body">
@@ -786,15 +789,19 @@
     <!-- DOMAIN CHECK PANEL — read-only diagnostics, no JIRA, no unsuspension -->
     <div id="panel-domain-check" class="tab-panel" role="tabpanel" aria-labelledby="domain-check-title" tabindex="0">
       <div class="panel-header">
+        <div class="panel-crumb">REPORT-GEN / PANELS / DOMAIN-CHECK</div>
         <h2 class="panel-title" id="domain-check-title">Domain Check</h2>
         <p class="panel-subtitle">Read-only diagnostics. Nothing is unsuspended, filed, or changed.</p>
       </div>
       <div class="panel-body">
+        <section class="section-card">
+          <h3 class="section-title">Lookup</h3>
         <div class="field">
           <label for="domaincheck-account">Domain or Email<span class="req">*</span><span class="region-chip" id="domaincheck-region-chip" hidden></span></label>
           <input type="text" id="domaincheck-account" aria-required="true" placeholder="e.g. example.com or user@example.com">
           <span class="hint">Enter a domain to check its mail setup and health, or an email to also check that mailbox's suspension status.</span>
         </div>
+        </section>
         <div class="panel-actions">
           <button class="btn btn-primary" id="domaincheck-run-btn" data-action="domain-check" data-panel="domain-check">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Run checks
@@ -822,7 +829,7 @@
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.477 2 12c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.009-.868-.013-1.703-2.782.604-3.369-1.342-3.369-1.342-.454-1.154-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0 1 12 6.836a9.59 9.59 0 0 1 2.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.202 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.578.688.48C19.138 20.163 22 16.418 22 12c0-5.523-4.477-10-10-10z"/></svg>
       View on GitHub
     </a>
-    <span class="version-chip" title="App version">v4.26</span>
+    <span class="version-chip" title="App version">v4.29</span>
   </footer>
   </div>
 

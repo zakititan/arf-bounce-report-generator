@@ -31,7 +31,7 @@ describe('IP Spike other-blocked markup', () => {
 
   it('has Bounce/Abuse-style other-blocked fields', () => {
     assert.match(panel, /<label for="ipspike-other-blocked">Other Blocked Email in Domain\?<span class="req">\*<\/span><\/label>/);
-    assert.match(panel, /id="ipspike-other-blocked" aria-required="true" data-action="toggle-other-blocked" data-panel="ipspike"/);
+    assert.match(panel, /id="ipspike-other-blocked"[^>]*aria-required="true"[^>]*data-action="toggle-other-blocked"[^>]*data-panel="ipspike"/);
     assert.match(panel, /id="ipspike-other-blocked-detail-wrap"/);
     assert.match(panel, /<label for="ipspike-other-blocked-detail">Blocked Email Account\(s\) in Same Domain<span class="req">\*<\/span><\/label>/);
     assert.match(panel, /id="ipspike-other-blocked-detail" placeholder=/);
