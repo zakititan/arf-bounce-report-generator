@@ -47,11 +47,12 @@ describe('dark-only console theme', () => {
     assert.match(MAIN_CSS, /\.btn \{[^}]*font-family: var\(--font-mono\)/);
     assert.match(MAIN_CSS, /\.assurance-btn \{[^}]*font-family: var\(--font-mono\)/);
     assert.match(MAIN_CSS, /\.section-title \{[^}]*font-family: var\(--font-mono\)/);
+    assert.match(MAIN_CSS, /\.panel-title \{[^}]*font-family: var\(--font-mono\)/);
   });
 
-  it('cache-busts the stylesheet and chips the app version at 4.28', () => {
-    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.28"/);
-    assert.match(INDEX_HTML, /<span class="version-chip" title="App version">v4\.28<\/span>/);
+  it('cache-busts the stylesheet and chips the app version at 4.29', () => {
+    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.29"/);
+    assert.match(INDEX_HTML, /<span class="version-chip" title="App version">v4\.29<\/span>/);
   });
 });
 

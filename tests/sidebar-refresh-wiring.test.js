@@ -68,7 +68,7 @@ describe('sidebar layout CSS', () => {
   });
 
   it('cache-busts the stylesheet by app version so CSS updates cannot go stale', () => {
-    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.28"/);
+    assert.match(INDEX_HTML, /href="\/styles\/main\.css\?v=4\.29"/);
   });
 });
 
